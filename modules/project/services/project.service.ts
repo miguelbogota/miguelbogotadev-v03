@@ -15,7 +15,7 @@ class ProjectService {
    */
   async getProjects(): Promise<Project[]> {
     try {
-      const response = await fetch(`${API_URL}/index.json`);
+      const response = await fetch(`${API_URL}/projects.json`);
 
       if (!response.ok) {
         throw new RequestError({

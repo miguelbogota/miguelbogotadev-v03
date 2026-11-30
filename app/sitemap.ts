@@ -1,6 +1,6 @@
 import { type MetadataRoute } from 'next';
 
-import { getCachedProjects } from '@/modules/project/services/project.service';
+import { getCachedProjects } from '@/modules/project/server';
 import { seoService } from '@/modules/seo';
 
 /** Builds sitemap entries from the same cached project index used by project routes. */

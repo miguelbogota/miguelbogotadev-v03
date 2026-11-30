@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 
 import { ProfileSection } from '@/modules/profile';
 import { Drawer } from '@/modules/project';
-import { getCachedProjects } from '@/modules/project/services/project.service';
+import { getCachedProjects } from '@/modules/project/server';
 import { AppStateProvider, Container, Footer, Navigation } from '@/modules/shared';
 import { SocialSection } from '@/modules/social';
 import { themeService } from '@/modules/theme';

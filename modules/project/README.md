@@ -14,8 +14,8 @@ Owns the portfolio project domain, project-index access, and browser Markdown lo
 - `useProjectContent(project)` owns progressive loading state and aborts obsolete requests when the project changes or unmounts.
 
 ```ts
-import { projectClient } from '@/modules/project/services/project.client';
-import { getCachedProject } from '@/modules/project/services/project.service';
+import { ProjectInfo } from '@/modules/project';
+import { getCachedProject } from '@/modules/project/server';
 ```
 
 ## Behavior
@@ -25,6 +25,7 @@ Server project-index access and browser Markdown loading use separate boundaries
 ## Files
 
 - `index.ts`: public drawer, project presentation, and project type exports.
+- `server/index.ts`: server-only cached project and upstream-service exports.
 - `components/drawer/*`: client drawer and browser-history navigation retained after the intercepted-route experiment was removed.
 - `components/initiative-accordion/*`: accessible single-open disclosure list for fully loaded initiative case studies.
 - `components/project-info/*`: shared drawer and canonical-route project presentation.

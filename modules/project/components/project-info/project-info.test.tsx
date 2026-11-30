@@ -4,13 +4,13 @@ import { act, fireEvent, projectFixture, render, screen } from '@/testing';
 import { projectClient } from '../../services/project.client';
 import { ProjectInfo } from './project-info.component';
 
-vi.mock('@/modules/project/services/project.client', () => ({
+vi.mock('../../services/project.client', () => ({
   projectClient: {
     getContent: vi.fn(),
   },
 }));
 
-vi.mock('@/modules/analytics/services/analytics.service', () => ({
+vi.mock('@/modules/analytics', () => ({
   analyticsService: {
     trackException: vi.fn(),
     trackLink: vi.fn(),

@@ -15,6 +15,7 @@ import { AnalyticsNotice, AnalyticsTracker, analyticsService } from '@/modules/a
 - Automatic Firebase page views are disabled; `AnalyticsTracker` logs one sanitized page view per pathname.
 - Query strings and fragments are removed from paths.
 - Events use fixed names and allowlisted parameters.
+- Assistant events count opens, submitted requests, and completed or failed responses without collecting questions, answers, session identifiers, or document IDs.
 - Search text, DOM text, raw errors and stacks, complete outbound URLs, user IDs, exact coordinates, and user-entered values are never sent.
 - Exception events contain only a fixed application area and fatal flag. Hosting logs provide server diagnostics.
 - The notice is informational and has one **OK** button; analytics does not wait for acceptance.

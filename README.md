@@ -16,6 +16,7 @@ It includes:
 - light, dark, and system themes;
 - project-specific SEO and social previews;
 - privacy-limited Firebase Analytics;
+- a streaming, rate-limited OpenRouter assistant with short-lived Firestore conversation review and a read-only live MCP endpoint;
 - an interactive Three.js cat, because technical credibility has limits.
 
 ## Run it locally
@@ -33,6 +34,8 @@ Open [http://localhost:3000](http://localhost:3000).
 Project metadata, Markdown, images, the résumé, and the cat models come from the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository.
 
 Firebase Analytics is optional. Without its public environment configuration, the portfolio continues to work and analytics remains disabled.
+
+The assistant is optional. Configure the server-only OpenRouter, request-hashing, and Upstash values listed in `.env.example` to enable it safely in production. Firestore conversation review uses the existing Firebase project ID and App Hosting credentials; enable TTL on `conversations.expiresAt` for the documented 30-day retention. Without assistant configuration, the portfolio remains available and assistant requests fail closed.
 
 ## Commands
 

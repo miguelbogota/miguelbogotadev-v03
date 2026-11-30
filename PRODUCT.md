@@ -31,6 +31,8 @@ The voice is confident enough to brag about strong work without inventing claims
 - Project metadata is loaded on the server; long-form Markdown loads when a project is opened.
 - Light, dark, and system themes are supported.
 - An informational notice describes pseudonymous analytics and links to the privacy page.
+- A floating public assistant streams bounded answers about Miguel from current published work and briefly retains completed anonymous conversations for review.
+- A read-only remote MCP endpoint lets compatible AI clients retrieve the same current experience context.
 
 ## Capabilities and Constraints
 
@@ -43,6 +45,7 @@ The voice is confident enough to brag about strong work without inventing claims
 - Firebase Analytics records only sanitized, pseudonymous events. Search text, user-entered content, raw errors, query strings, fragments, and complete outbound URLs are excluded.
 - Firebase App Hosting is the production target and uses native Next.js inference; generated hosting bundles and unnecessary hosting configuration do not belong in source control.
 - The site must remain useful when analytics is unavailable.
+- The site must remain useful when the assistant, OpenRouter, rate-limit storage, or MCP endpoint is unavailable.
 
 ## Brand Commitments
 
@@ -71,6 +74,7 @@ No testimonials, client endorsements, press coverage, or additional performance 
 3. Keep Miguel in the product: preserve the portrait, cat, humor, and opinionated interaction details.
 4. Make every project reachable: drawer browsing and canonical project URLs must remain equally useful.
 5. Respect visitors: keep navigation accessible, analytics pseudonymous, and privacy behavior explicit.
+6. Ground AI in evidence: assistant answers and MCP context must come from published portfolio material and must not invent claims.
 
 ## Accessibility & Inclusion
 

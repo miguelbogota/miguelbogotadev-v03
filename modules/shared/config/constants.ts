@@ -1,5 +1,6 @@
 /** Base URL for the GitHub API to fetch project data. */
-export const API_URL = 'https://miguelbogota.github.io/miguelbogotadev-api';
+export const API_URL =
+  process.env.NEXT_PUBLIC_DEV_API_URL ?? 'https://miguelbogota.github.io/miguelbogotadev-api';
 
 /** Human-readable portfolio name shared by document and social metadata. */
 export const SITE_NAME = 'Miguel Bogota';

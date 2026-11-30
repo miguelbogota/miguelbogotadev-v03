@@ -1,5 +1,6 @@
-import { getCachedProject, projectService } from '@/modules/project/services/project.service';
+import { getCachedProject, projectService } from '@/modules/project/server';
 import { RequestError } from '@/modules/shared';
+import { enforceRequestLimit } from '@/modules/shared/server';
 
 /** Route context containing the requested project identifier. */
 type ProjectContentRouteContext = {
@@ -17,12 +18,16 @@ export async function GET(
   request: Request,
   context: ProjectContentRouteContext,
 ): Promise<Response> {
-  void request;
-
   const { params } = context;
   const { projectId } = await params;
 
   try {
+    const limited = await enforceRequestLimit(request, 'project-content');
+
+    if (limited) {
+      return limited;
+    }
+
     const project = await getCachedProject(projectId);
     const content = await projectService.getContent(project);
 

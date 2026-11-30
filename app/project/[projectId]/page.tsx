@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ProjectInfo } from '@/modules/project';
-import { getCachedProject, getCachedProjects } from '@/modules/project/services/project.service';
+import { getCachedProject, getCachedProjects } from '@/modules/project/server';
 import { seoService } from '@/modules/seo';
 import { RequestError } from '@/modules/shared';
 

@@ -13,7 +13,7 @@ MiguelBogotaDev is a public engineering portfolio for peers reviewing Miguel Bog
 
 The experience is intentionally small:
 
-- no account, database, CMS, or first-party form;
+- no account, CMS, or first-party form; Firestore is used only for optional assistant history;
 - no application backend beyond thin Next.js request boundaries;
 - project metadata and Markdown are published by the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository;
 - Firebase Analytics is optional and privacy-limited;
@@ -71,10 +71,11 @@ Each module owns a root `index.ts`, a `README.md`, and only the folders it needs
 | Module | Owns | Public boundary |
 | --- | --- | --- |
 | `analytics` | Sanitized events, Firebase adapter, route tracking, analytics notice | `AnalyticsNotice`, `AnalyticsTracker`, `analyticsService` |
+| `assistant` | Public chatbot, current portfolio retrieval, OpenRouter adapter, conversation retention, read-only MCP tools | `AssistantChat`; server routes use `assistant/server` |
 | `profile` | Introductory copy, portrait, interactive Three.js cat | `ProfileSection` |
-| `project` | Project contract, server metadata access, browser Markdown access, drawer, project presentation | `Project`, `Drawer`, `ProjectInfo`, drawer navigation helpers |
+| `project` | Project contract, server metadata access, browser Markdown access, drawer, project presentation | Browser root plus `project/server` |
 | `seo` | Home, privacy, project, manifest, robots, and sitemap metadata | `seoService` |
-| `shared` | Layout primitives, navigation, footer, errors, state, hooks, shared configuration | Root `index.ts` exports |
+| `shared` | Layout primitives, navigation, footer, errors, state, hooks, shared configuration, request protection | Browser root plus `shared/server` |
 | `social` | Contact copy and external social links | `SocialSection` |
 | `theme` | Theme domain, cookie persistence, and picker | `Theme`, `ThemePicker`, `themeService` |
 | `work` | Search, filtering, pagination, and project cards | `WorkSection` |
@@ -87,11 +88,39 @@ Each module owns a root `index.ts`, a `README.md`, and only the folders it needs
 | `/project/[projectId]` | Canonical project route. Resolves cached metadata, builds project SEO, and lets the browser progressively load Markdown. |
 | `/privacy` | Static explanation of storage, sanitized analytics, diagnostics, providers, and browser controls. |
 | `/api/project/[projectId]/content` | Internal backend-for-frontend route that proxies and sanitizes project Markdown failures. |
+| `/api/chat` | Restores and answers the caller’s IP-associated, rate-limited portfolio conversation using the complete current project index. |
+| `/api/mcp` | Public stateless `mcp-handler` endpoint exposing the complete current project index through one read-only tool. |
 | `/manifest.webmanifest` | Typed Next.js metadata route backed by `seoService`. |
 | `/robots.txt` | Typed crawler policy backed by `seoService`. |
 | `/sitemap.xml` | Cached project-driven public route inventory backed by `seoService`. |
 
 `app/layout.tsx` owns the document language, Barlow font, theme attribute, Boxicons stylesheets, global metadata base, analytics tracker, and analytics notice. Route files should remain thin: Next.js conventions stay in `app`, reusable logic stays in modules.
+
+It also mounts the floating `AssistantChat` once. The chat remains a client island; OpenRouter, request protection, current portfolio retrieval, and MCP registration remain server-only.
+
+## Assistant, MCP, and request protection
+
+The portfolio has one assistant service with two delivery surfaces:
+
+```text
+miguelbogotadev-api
+  -> projects.json
+     -> assistantService -> OpenRouter SDK stream -> /api/chat -> AssistantChat
+                         -> Cloud Firestore conversation memory
+     -> mcp-handler -> /api/mcp -> external AI client
+```
+
+The public chat is not a general-purpose assistant. It answers only from the complete current `projects.json`, refuses unsupported claims, uses a 400-character question limit, requests no more than 250 output tokens, streams plain text, and sends no visitor question to analytics. `GET /api/chat` restores history and `POST /api/chat` validates same-origin browser requests before generating an answer.
+
+After a complete streamed answer, the server appends the question, answer, model, creation time, and 30-day expiry to one document in the `conversations` Firestore collection. The document ID is the salted one-way request-address digest already used for rate limiting; the raw address is never stored. This intentionally simple identity can group visitors behind the same home, office, carrier, or VPN address into one conversation. Firebase Admin is the only Firestore access path; browser rules deny conversation reads and writes. Local development may use the emulator or Application Default Credentials, and write failures do not break the visitor response. Production must enable Firestore TTL on `expiresAt` to enforce the stated retention.
+
+Origin checks reduce browser abuse but are not treated as authentication. One shared named-policy function owns endpoint quotas and sanitized 429 responses. Upstash counters enforce per-minute, per-address, daily-global, and 30-day-global quotas before OpenRouter is called. Raw addresses are salted and hashed before becoming rate-limit or conversation keys. Production fails closed when hashing or shared-limit configuration is absent.
+
+The MCP endpoint must accept legitimate traffic from external AI clients, so it cannot require the portfolio browser Origin. It is public, stateless, read-only, and independently rate-limited. Its single `get_portfolio` tool returns the same complete current `projects.json` used to ground chat. MCP never invokes OpenRouter: the connected AI client owns inference cost.
+
+The existing project-content route also uses the shared general API and endpoint quotas. The companion API is static GitHub Pages content; it has no executable request boundary on which application rate limiting could run.
+
+Required production secrets are documented in `.env.example`: OpenRouter key/model, rate-limit salt, Upstash REST credentials, and optional local Firebase credentials. They are server-only and must never use a `NEXT_PUBLIC_` prefix.
 
 The root and home exports set `instant = false` because their document shell depends on the request's theme cookie. The project route also opts out of instant-navigation validation because `notFound()` intentionally replaces the segment. These exports are version-specific decisions; consult the local Next.js 16 documentation before changing them.
 

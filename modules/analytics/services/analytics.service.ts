@@ -71,6 +71,21 @@ class AnalyticsService {
     this.log('exception', { description: area, fatal });
   }
 
+  /** Logs that a visitor opened the assistant without attaching conversation content. */
+  trackAssistantOpen(): void {
+    this.log('assistant_open', { surface: 'portfolio' });
+  }
+
+  /** Logs one submitted assistant request without collecting its question. */
+  trackAssistantRequest(): void {
+    this.log('assistant_request', { surface: 'portfolio' });
+  }
+
+  /** Logs the sanitized outcome of an assistant response. */
+  trackAssistantResponse(status: string): void {
+    this.log('assistant_response', { status });
+  }
+
   /**
    * Sends an allowlisted event after browser support and Firebase configuration are confirmed.
    *

@@ -32,11 +32,41 @@ export default function PrivacyPage() {
           Firebase Analytics may use its own browser identifiers to distinguish visits and sessions.
         </p>
 
+        <h2>Portfolio assistant</h2>
+        <p>
+          Questions submitted to the portfolio assistant are sent to OpenRouter together with the
+          current published project index so an AI model can produce an answer. The assistant does
+          not require a name, email address, account, or other profile information. Do not include
+          personal or confidential information in a question.
+        </p>
+        <p>
+          Questions and generated answers are not sent through Firebase Analytics. Completed
+          exchanges are appended to one Cloud Firestore document for up to 30 days so Miguel can
+          review how the assistant is used and improve its published answers. The document ID is a
+          salted one-way hash of the request address; the raw address is never stored. Visitors who
+          share a public address may therefore share the same retained conversation.
+        </p>
+        <p>
+          OpenRouter and its selected model provider also process each request to generate the
+          answer under their own service terms and retention settings. The assistant is limited to
+          questions about Miguel’s published work and may still produce an inaccurate answer.
+        </p>
+
+        <h2>Request limits</h2>
+        <p>
+          Executable portfolio API routes use short-lived counters to prevent automated abuse and
+          unexpected model costs. The server salts and hashes the request address before using it as
+          a counter key; it does not place the raw address in the rate-limit key. Counters are
+          processed by Upstash and expire with their configured minute, daily, or 30-day windows.
+          The public read-only MCP endpoint uses the same protection but does not call an AI model.
+        </p>
+
         <h2>Analytics and diagnostics</h2>
         <p>
           Firebase Analytics records sanitized page paths, project opens, navigation destinations,
-          link categories, search-bar usage, theme choices, and fixed exception categories. Server
-          failures may also appear in Firebase App Hosting logs.
+          link categories, search-bar usage, theme choices, assistant opens, request and response
+          counts, and fixed exception categories. Assistant questions, answers, and conversation
+          identifiers are excluded. Server failures may also appear in Firebase App Hosting logs.
         </p>
         <p>
           Search text, page text, raw error messages and stacks, full outbound URLs, user IDs, exact
@@ -55,7 +85,9 @@ export default function PrivacyPage() {
           Analytics data is processed by Google through Firebase and retained according to the
           linked GA4 property settings. Hosting and server logs are processed by Firebase App
           Hosting and are kept only for operational diagnostics under the configured project
-          retention settings.
+          retention settings. Assistant requests are processed by OpenRouter and its selected model
+          provider, completed conversations are stored in Cloud Firestore for up to 30 days, and
+          request counters are processed by Upstash.
         </p>
 
         <h2>Your browser controls</h2>
@@ -63,7 +95,8 @@ export default function PrivacyPage() {
           You can remove the theme cookie, the notice preference, and analytics identifiers through
           your browser’s site-data controls. Browser privacy protections, content blockers, and
           disabled JavaScript may also prevent Analytics from running; the portfolio content remains
-          available without it.
+          available without it. Assistant history is server-side and expires through the configured
+          Firestore retention policy.
         </p>
 
         <h2>Changes</h2>

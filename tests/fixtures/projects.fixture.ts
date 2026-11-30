@@ -6,7 +6,7 @@ import { type Project } from '@/modules/project';
  * @example
  * ```tsx
  * import { projectFixture, render } from '@/testing';
- * import { ProjectCard } from '@/modules/work/components/project-card';
+ * import { ProjectCard } from '@/modules/work';
  *
  * render(<ProjectCard project={projectFixture} />);
  * ```

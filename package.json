@@ -41,11 +41,19 @@
   "dependencies": {
     "@firebase/analytics": "^0.10.20",
     "@firebase/app": "^0.14.9",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@openrouter/sdk": "^1.5.143",
     "@react-three/fiber": "^9.8.0",
+    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/redis": "^1.41.1",
+    "firebase-admin": "^14.5.1",
+    "mcp-handler": "^2.4.0",
     "next": "^16.4.6",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-hook-form": "^7.92.0",
     "react-markdown": "^10.1.0",
-    "three": "^0.186.0"
+    "three": "^0.186.0",
+    "zod": "^4.6.7"
   }
 }
