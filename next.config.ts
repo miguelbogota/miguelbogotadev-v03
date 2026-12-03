@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: [
+    'genkit',
+    '@genkit-ai/google-genai',
+    '@genkit-ai/mcp',
+    '@modelcontextprotocol/sdk',
+  ],
   cacheLife: {
     projects: {
       stale: 5 * 60,

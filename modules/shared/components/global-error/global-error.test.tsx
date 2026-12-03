@@ -4,7 +4,7 @@ import { render, screen } from '@/testing';
 
 import { GlobalError } from './global-error.component';
 
-vi.mock('@/modules/analytics/services/analytics.service', () => ({
+vi.mock('@/modules/analytics', () => ({
   analyticsService: { trackException: vi.fn() },
 }));
 

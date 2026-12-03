@@ -147,12 +147,12 @@ Read the relevant guide under `node_modules/next/dist/docs/` before changing rou
 Preserve the durable flows in `CONTEXT.md`, especially:
 
 - theme cookie resolution happens in the server layout;
-- project metadata uses the named Cache Components profile;
+- complete project records use the named Cache Components profile;
 - known projects use `generateStaticParams`, while runtime project IDs remain supported;
-- long-form project Markdown loads in the browser only after project details open;
-- browser Markdown requests use the internal project-content route;
+- project overview and initiative Markdown come from the cached `projects.json` response;
 - upstream URLs and raw upstream failures stay server-side;
 - `RequestError` carries HTTP-style status information at request boundaries;
+- root `proxy.ts` owns named quota enforcement for executable API routes;
 - the drawer uses browser-history navigation, while the canonical project route remains shareable;
 - `seoService` owns route metadata, and typed Next.js files own manifest, robots, and sitemap exports.
 
@@ -215,8 +215,15 @@ Read `DESIGN.md` and `styles/README.md` before changing presentation.
 
 - Global Sass belongs in `styles`; feature styles belong beside their component.
 - Reuse semantic tokens and spacing from `styles/_variables.scss`.
-- Keep selectors nested beneath a strict component parent and prefer semantic elements over extra class names.
 - Avoid BEM and global feature overrides.
+- Keep selectors scoped to their component parent to prevent style leakage and unintended conflicts.
+- Prefer semantic HTML elements as selectors when they provide a clear, meaningful, and reliable way to target elements without introducing unnecessary classes.
+- Use descriptive class names for layout containers, wrappers, repeated elements, or sections that require specific styling or differentiation.
+- Favor classes when they improve readability, maintainability, or flexibility over relying on the HTML structure.
+- Avoid adding redundant classes to elements that can already be targeted naturally and unambiguously.
+- Avoid forcing semantic elements or element-based selectors solely to reduce the number of classes. HTML semantics should remain independent of styling decisions.
+- Keep Sass nesting shallow and avoid overly specific selectors, deep nesting, and fragile parent-child dependencies.
+- Follow existing styling conventions and prioritize simplicity, consistency, and maintainability over strict adherence to any individual rule.
 - Use inline styles only for genuinely dynamic values such as deterministic animation seeds.
 - Preserve light, dark, system, desktop, mobile, keyboard, and reduced-motion behavior.
 - Treat 750px as the primary compact breakpoint and 600px as the notice-specific stacking breakpoint unless the design system is intentionally revised.
@@ -224,6 +231,40 @@ Read `DESIGN.md` and `styles/README.md` before changing presentation.
 - Keep static content flat. Reserve shadows and glass for floating or transient layers.
 - Verify visual changes in the rendered application at representative desktop and mobile sizes.
 - Update `DESIGN.md` and `.impeccable/design.json` together when the reusable system changes.
+
+### Class composition
+
+- Use `clsx` for composing and conditionally applying class names.
+- For a single class name without conditions, use a string instead of `clsx` (example: `className="container"`).
+- Always use the object syntax of `clsx`, including for static and unconditional class names.
+- Use computed property names for dynamic class names and boolean expressions for conditional classes.
+- Avoid alternative `clsx` syntaxes, string concatenation, template literals for composing classes, ternary-based class composition, or manual class name manipulation.
+- Use `clsx` directly within the component's JSX when the expression is simple and readable.
+- Extract the `clsx` expression into a descriptive constant when it becomes complex or affects JSX readability.
+- Choose between inline and extracted declarations based on readability and maintainability rather than enforcing a single approach.
+
+**Example:**
+
+```
+// Inline usage
+<div
+  className={clsx({
+    container: true,
+    active: isActive,
+    [dynamicClassName]: isValid,
+  })}
+/>
+
+// Extracted usage
+const containerClassName = clsx({
+  container: true,
+  active: isActive,
+  disabled: isDisabled,
+  [dynamicClassName]: isValid,
+});
+
+return <div className={containerClassName} />;
+```
 
 ## Accessibility and web interface guidelines
 

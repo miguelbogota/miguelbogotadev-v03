@@ -1,50 +1,44 @@
 # Project module
 
-Owns the portfolio project domain, project-index access, and browser Markdown loading.
+Owns the portfolio project domain, cached project-index access, and project presentation.
 
 ## Interface
 
-- `Project` is the single project data shape used throughout the application.
-- `contentLayout` identifies whether Markdown is published as a standalone file or from an `overview.md` folder, independently from initiative count.
+- `Project` is the complete published project shape used throughout the application.
+- `content` contains the overview Markdown published in `projects.json`.
+- `initiatives` contains focused case studies and their complete Markdown content.
 - `thumbnail` is the required 3:2 project-card image and `artwork` is the required 1200:630 details and social image.
-- `initiatives` contains metadata previews for focused case studies within one professional experience.
-- `getCachedProjects()` returns the published index through the named Next.js cache profile.
+- `getCachedProjects()` returns all published project records through the named Next.js cache profile.
 - `getCachedProject(id)` returns one cached project and throws `RequestError` when it is not published.
-- `projectClient.getContent(project)` loads one sanitized overview-and-initiatives bundle through the internal browser API.
-- `useProjectContent(project)` owns progressive loading state and aborts obsolete requests when the project changes or unmounts.
 
 ```ts
-import { projectClient } from '@/modules/project/services/project.client';
-import { getCachedProject } from '@/modules/project/services/project.service';
+import { ProjectInfo } from '@/modules/project';
+import { getCachedProject } from '@/modules/project/server';
 ```
 
 ## Behavior
 
-Server project-index access and browser Markdown loading use separate boundaries. `projectService` performs upstream requests, while `getCachedProjects()` owns the 15-minute Next.js cache profile and is shared by the home and canonical project routes. `projectClient` is marked as client code and requests content only through `app/api/project/[projectId]/content`. `useProjectContent` owns the browser request lifecycle, resets progressive state for a new project, and passes an `AbortSignal` so obsolete work is cancelled. The internal route resolves project metadata, uses `contentLayout` to select either the standalone Markdown file or `overview.md`, loads every initiative concurrently, sanitizes failures, and keeps upstream content URLs out of the browser bundle. Request failures use the shared `RequestError`; the upstream API base URL remains a server implementation detail.
+`projectService` fetches the complete `projects.json` document only on the server. `getCachedProjects()` owns the named 15-minute Next.js cache profile and is shared by the home, canonical project routes, sitemap, and metadata. The same project objects already contain overview and initiative Markdown, so opening project details starts no additional request and needs no loading skeleton. The upstream API URL remains a server implementation detail.
 
 ## Files
 
 - `index.ts`: public drawer, project presentation, and project type exports.
-- `components/drawer/*`: client drawer and browser-history navigation retained after the intercepted-route experiment was removed.
-- `components/initiative-accordion/*`: accessible single-open disclosure list for fully loaded initiative case studies.
+- `server/index.ts`: server-only cached project and upstream-service exports.
+- `components/drawer/*`: client drawer and browser-history navigation.
+- `components/initiative-accordion/*`: accessible single-open disclosure list for initiative case studies.
 - `components/project-info/*`: shared drawer and canonical-route project presentation.
 - `components/project-markdown/*`: safe shared Markdown rendering and inline image defaults.
-- `hooks/use-project-content/*`: local export, progressive project-content state, and stale-request cancellation coverage.
-- `services/project.client.ts`: browser-only access to the internal project-content API.
-- `services/project.client.test.ts`: client request and failure-mapping tests.
 - `services/project.service.ts`: server project-index instance and shared cached lookup functions.
 - `services/project.service.test.ts`: server request, cache-profile, and lookup tests.
-- `types/project.type.ts`: published project metadata contract.
+- `types/project.type.ts`: complete published project contract.
 
-The server service reuses the shared `API_URL`; the client never imports or receives that upstream location.
+The server service reuses the shared `API_URL`; browser code never imports that upstream location.
 
 ## Canonical route
 
-`app/project/[projectId]` generates paths for the current project index. Cache Components reject the legacy `dynamicParams` route export and support runtime parameters implicitly, so projects published after deployment render on their first request and enter the runtime cache. The route shell and metadata use cached project metadata; long-form Markdown remains a client-only progressive region with its existing skeleton and failure states.
+`app/project/[projectId]` generates paths for the current project index. Cache Components reject the legacy `dynamicParams` route export and support runtime parameters implicitly, so projects published after deployment render on their first request and enter the runtime cache. The route, metadata, overview, and initiatives all use the same cached project record.
 
-Raw HTML is not enabled in `react-markdown`; project and initiative content can use standard Markdown but cannot inject arbitrary HTML into the page. Supporting case-study images are authored inline in Markdown, reserve space with shared dimensions, and render within a centered 760px reading measure. Switching directly between expanded initiatives scrolls the newly opened heading into reading position after the previous panel collapses.
-
-The internal project-content API is a backend-for-frontend boundary, not a secret URL. Browser users can see the local `/api/project/...` request, but they do not receive the upstream host, path structure, or upstream failure details from the client implementation.
+Raw HTML is not enabled in `react-markdown`; project and initiative content can use standard Markdown but cannot inject arbitrary HTML. Supporting case-study images are authored inline in Markdown, reserve space with shared dimensions, and render within a centered 760px reading measure. Switching directly between expanded initiatives scrolls the newly opened heading into reading position after the previous panel collapses.
 
 The drawer makes ordinary page siblings inert while open. Higher transient overlays marked with `data-inert-exempt`, such as the analytics notice, remain operable and join the drawer's keyboard focus loop.
 

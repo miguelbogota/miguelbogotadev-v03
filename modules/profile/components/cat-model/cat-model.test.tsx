@@ -20,7 +20,7 @@ vi.mock('@react-three/fiber', () => ({
   useLoader: vi.fn(() => ({ scene: {} })),
 }));
 
-vi.mock('@/modules/analytics/services/analytics.service', () => ({
+vi.mock('@/modules/analytics', () => ({
   analyticsService: {
     trackLink: vi.fn(),
     trackNavigation: vi.fn(),

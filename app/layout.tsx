@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { type ReactNode, Suspense } from 'react';
 
 import { AnalyticsNotice, AnalyticsTracker } from '@/modules/analytics';
+import { AssistantChat } from '@/modules/assistant';
 import { seoService } from '@/modules/seo';
 import { SITE_URL } from '@/modules/shared';
 import { themeService } from '@/modules/theme';
@@ -62,6 +63,7 @@ export default async function RootLayout(props: Readonly<{ children: ReactNode }
           <AnalyticsTracker />
         </Suspense>
         <AnalyticsNotice />
+        <AssistantChat />
       </body>
     </html>
   );

@@ -214,7 +214,7 @@ The spacing system is nonlinear and intentionally generous: 0, 0.45rem, 0.9rem, 
 
 ### Project composition
 
-The canonical page and drawer share a 1000px details container. Action controls sit in a full-width row above it. The header is a two-column grid: date, title, and role on the left; external project links on the right. Summary and technology tags form a two-column row before the progressive Markdown. Experience entries continue into a single-open initiative accordion after their overview.
+The canonical page and drawer share a 1000px details container. Action controls sit in a full-width row above it. The header is a two-column grid: date, title, and role on the left; external project links on the right. Summary and technology tags form a two-column row before the complete Markdown. Experience entries continue into a single-open initiative accordion after their overview.
 
 The drawer begins 10 dynamic viewport units below the safe-area top, fills the remaining viewport, and uses the sheet background. The canonical route uses the same content without the overlay. This shared composition is essential: opening a drawer and following a shared project URL should reveal the same project story.
 
@@ -323,7 +323,7 @@ The drawer enters from below with opacity and translation over 700ms and exits t
 
 The required 1200:630 artwork opens the project surface inside a shallow 4:1 desktop banner and a 3:2 mobile banner. `object-fit: cover` with centered positioning balances the crop across the top and bottom instead of anchoring it to one edge. The project header then uses italic date, heavy title, role, and compact icon links. Summary and technology tags establish context before long-form content. Markdown uses a 1rem reading size, 1.75 line height, a compact `h1`–`h6` scale reduced by 20%, amber links and list markers, sheet-backed blockquotes and code blocks, horizontally contained tables, and full-width inline evidence images with a 0.9rem radius.
 
-The content skeleton is a long 72-character reading measure of neutral bars and two 3:2 media placeholders with a 1.4s opacity pulse. It is announced as a polite loading status and becomes static under reduced motion. One skeleton covers the overview and every initiative request; once it disappears, accordion interaction is immediate. Content failures replace only this region.
+Project overview and initiative Markdown render immediately from the cached project record. There is no secondary loading surface because opening a project does not start another content request.
 
 ### Initiative accordion
 
@@ -336,6 +336,14 @@ Errors are editorial statements, not alert cards. A large balanced headline, sho
 ### Analytics notice
 
 The notice is a floating, square-edged glass card capped at 760px, centered above the bottom edge. It uses a highly opaque background, neutral border, restrained shadow, and compact copy. The **OK** action is a clear 44px solid button, not a text link; it inverts with amber on hover. The privacy link uses the normal amber link language. On narrow screens the button moves below the copy and aligns right.
+
+### Portfolio assistant
+
+The assistant is a floating, transient utility rather than a new page section. Its closed state is a 52px circular ink chat launcher at the lower-right edge with a small blue sparkle overlapping the familiar conversation symbol; the mark identifies AI without resembling an unread-message badge. On first arrival the prompt begins hidden, slides beside the launcher, remains readable for roughly two seconds, then withdraws without blocking content. Its open state is an opaque floating reading surface inset from every viewport edge, 460px wide on desktop and nearly full-height at every viewport size, with a soft 1rem radius, quiet header, scroll-contained conversation, visibly labelled fixed-height textarea, character count, and compact solid send action. The panel and every row retain their full available width regardless of textarea content.
+
+Assistant messages are plain text rather than chat-app bubbles: published answers read from the left and visitor questions align right with slightly stronger weight. Amber remains limited to hover and focus feedback; information blue is used only by the AI sparkle. A static note beneath the header explains character, request, daily, and retention limits in complete sentences while history loads and throughout the conversation. Opening restores retained history behind neutral skeleton lines; a local retry fallback handles failure. New questions and streamed answers keep the conversation scrolled to its end. “Thinking…” appears before the first chunk and “Writing…” remains while the model streams. Pending and error updates are announced. Escape, the named close action, and interaction outside the panel close it and restore the launcher. Entry and exit use a subtle opacity, scale, and vertical transition; reduced motion shortens it to effectively instant. Controls remain at least 44px and conversation scrolling is contained. On mobile the panel fills the available dynamic viewport while retaining a 12px breathing edge.
+
+When the analytics notice is visible, the closed launcher moves above it; the open assistant keeps its viewport inset rather than being pushed off-screen. Both remain operable above the project drawer through the established inert exemption.
 
 ### Social links and footer
 
