@@ -6,6 +6,7 @@ import { analyticsService } from '@/modules/analytics';
 
 import { assistantClient } from '../../services/assistant.client';
 import { type AssistantMessage } from '../../types/assistant.types';
+import { useAssistantRateLimit } from '../use-assistant-rate-limit';
 
 /** Initial explanation shown before a visitor spends a metered request. */
 const INITIAL_MESSAGE: AssistantMessage = {
@@ -28,6 +29,7 @@ export function useAssistantChat() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hasLoaded = useRef(false);
+  const { isRateLimitReady, rateLimit, reserveRequest } = useAssistantRateLimit();
 
   /** Restores the retained conversation once, when the visitor first opens chat. */
   const load = useCallback(async () => {
@@ -52,6 +54,10 @@ export function useAssistantChat() {
 
   /** Submits one question and appends the grounded response. */
   const ask = async (question: string) => {
+    if (!reserveRequest()) {
+      return;
+    }
+
     const userMessage: AssistantMessage = {
       id: createMessageId(),
       role: 'user',
@@ -91,5 +97,15 @@ export function useAssistantChat() {
     }
   };
 
-  return { messages, isPending, isLoading, loadError, error, load, ask };
+  return {
+    messages,
+    isPending,
+    isLoading,
+    isRateLimitReady,
+    rateLimit,
+    loadError,
+    error,
+    load,
+    ask,
+  };
 }

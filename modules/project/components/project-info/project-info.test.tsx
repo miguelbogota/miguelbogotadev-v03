@@ -1,14 +1,6 @@
-import { RequestError } from '@/modules/shared';
-import { act, fireEvent, projectFixture, render, screen } from '@/testing';
+import { fireEvent, projectFixture, render, screen } from '@/testing';
 
-import { projectClient } from '../../services/project.client';
 import { ProjectInfo } from './project-info.component';
-
-vi.mock('../../services/project.client', () => ({
-  projectClient: {
-    getContent: vi.fn(),
-  },
-}));
 
 vi.mock('@/modules/analytics', () => ({
   analyticsService: {
@@ -17,19 +9,9 @@ vi.mock('@/modules/analytics', () => ({
   },
 }));
 
-const getProjectContentMock = vi.mocked(projectClient.getContent);
-const projectContent = {
-  overview: '## Architecture\n\nBuilt with **server-driven UI**.\n\n- Go backend\n- React frontend',
-  initiatives: projectFixture.initiatives.map((initiative) => ({
-    id: initiative.id,
-    markdown: `## ${initiative.displayName} details\n\nComplete ${initiative.id} case study.`,
-  })),
-};
-
 describe('ProjectInfo', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getProjectContentMock.mockReturnValue(new Promise(() => {}));
   });
 
   it('should use the canonical project title format when shown in the drawer', () => {
@@ -108,100 +90,46 @@ describe('ProjectInfo', () => {
     expect(tagsContainer?.textContent).toContain(mockProject.tags[0]);
   });
 
-  it('should show skeletons only where project content will appear', () => {
-    getProjectContentMock.mockReturnValue(new Promise(() => {}));
-
+  it('should render the project Markdown immediately from the project index', () => {
     render(<ProjectInfo project={projectFixture} />);
 
-    const skeleton = screen.getByRole('status', { name: 'Loading project details' });
-
-    expect(skeleton).toBeInTheDocument();
-    expect(skeleton.querySelectorAll('span')).toHaveLength(18);
-    expect(skeleton.querySelectorAll('.media')).toHaveLength(2);
-    expect(screen.getByText(projectFixture.displayName)).toBeInTheDocument();
-    expect(screen.getByText(projectFixture.summary)).toBeInTheDocument();
-  });
-
-  it('should render the Markdown project content without its frontmatter', async () => {
-    const mockProject = projectFixture;
-
-    getProjectContentMock.mockResolvedValue(projectContent);
-
-    render(<ProjectInfo project={mockProject} />);
-
-    await act(async () => {
-      await getProjectContentMock.mock.results[0]?.value;
-    });
-
-    expect(getProjectContentMock).toHaveBeenCalledWith(
-      { id: mockProject.id },
-      { signal: expect.any(AbortSignal) },
-    );
+    expect(
+      screen.queryByRole('status', { name: 'Loading project details' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Architecture' })).toBeInTheDocument();
     expect(screen.getByText('server-driven UI')).toHaveProperty('tagName', 'STRONG');
     expect(screen.getByText('Go backend')).toBeInTheDocument();
-    expect(screen.queryByText('id:')).not.toBeInTheDocument();
   });
 
-  it('should reveal preloaded initiatives without showing another skeleton', async () => {
-    getProjectContentMock.mockResolvedValue(projectContent);
-
+  it('should reveal initiatives without another request or loading state', () => {
     render(<ProjectInfo project={projectFixture} />);
-    await act(async () => {
-      await getProjectContentMock.mock.results[0]?.value;
-    });
 
     const initiativeButton = screen.getByRole('button', {
       name: new RegExp(projectFixture.initiatives[0]?.displayName ?? ''),
     });
 
-    expect(screen.queryByRole('status', { name: 'Loading project details' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: 'Loading project details' }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(initiativeButton);
 
-    expect(screen.queryByRole('status', { name: 'Loading project details' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: 'Loading project details' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Complete architecture case study.')).toBeInTheDocument();
   });
 
-  it('should not render raw HTML from project Markdown', async () => {
-    getProjectContentMock.mockResolvedValue({
-      overview: 'Safe content\n\n<script data-project-script>window.projectScript = true;</script>',
-      initiatives: [],
-    });
+  it('should not render raw HTML from project Markdown', () => {
+    const project = {
+      ...projectFixture,
+      content: 'Safe content\n\n<script data-project-script>window.projectScript = true;</script>',
+    };
 
-    render(<ProjectInfo project={projectFixture} />);
-    await act(async () => {
-      await getProjectContentMock.mock.results[0]?.value;
-    });
+    render(<ProjectInfo project={project} />);
 
     expect(screen.getByText('Safe content')).toBeInTheDocument();
     expect(document.querySelector('[data-project-script]')).not.toBeInTheDocument();
-  });
-
-  it('should render a not-found project-content error', async () => {
-    getProjectContentMock.mockRejectedValue(
-      new RequestError({ code: 404, message: 'Project content was not found.' }),
-    );
-
-    render(<ProjectInfo project={projectFixture} />);
-    await act(async () => {
-      await getProjectContentMock.mock.results[0]?.value.catch(() => undefined);
-    });
-
-    expect(screen.getByText('Project details were not found.')).toBeInTheDocument();
-  });
-
-  it('should render an internal project-content error', async () => {
-    getProjectContentMock.mockRejectedValue(
-      new RequestError({ code: 500, message: 'Project content could not be loaded.' }),
-    );
-
-    render(<ProjectInfo project={projectFixture} />);
-    await act(async () => {
-      await getProjectContentMock.mock.results[0]?.value.catch(() => undefined);
-    });
-
-    expect(screen.getByText('Project details are temporarily unavailable.')).toBeInTheDocument();
   });
 
   it('should render action buttons when provided', () => {

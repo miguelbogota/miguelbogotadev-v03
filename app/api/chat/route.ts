@@ -1,5 +1,5 @@
 import { ASSISTANT_QUESTION_MAX_LENGTH, assistantService } from '@/modules/assistant/server';
-import { enforceRequestLimit, requestProtectionService } from '@/modules/shared/server';
+import { requestProtectionService } from '@/modules/shared/server';
 
 /** Validated browser chat payload. */
 type ChatRequest = { question: string };
@@ -7,12 +7,6 @@ type ChatRequest = { question: string };
 /** Restores the Firestore conversation associated with the caller's pseudonymous address. */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const rejection = await enforceRequestLimit(request, 'chat-history');
-
-    if (rejection) {
-      return rejection;
-    }
-
     const visitorId = requestProtectionService.getRequestIdentity(request);
     const messages = await assistantService.getMessages(visitorId);
 
@@ -24,10 +18,6 @@ export async function GET(request: Request): Promise<Response> {
 
 /** Answers one same-origin, IP-limited portfolio question. */
 export async function POST(request: Request): Promise<Response> {
-  if (!requestProtectionService.isSameOrigin(request)) {
-    return Response.json({ message: 'Chat request rejected.' }, { status: 403 });
-  }
-
   let body: unknown;
 
   try {
@@ -49,12 +39,6 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const rejection = await enforceRequestLimit(request, 'chat');
-
-    if (rejection) {
-      return rejection;
-    }
-
     const visitorId = requestProtectionService.getRequestIdentity(request);
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({

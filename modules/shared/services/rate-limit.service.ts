@@ -5,7 +5,7 @@ import { Redis } from '@upstash/redis';
 export type RateLimitWindow = `${number} ${'m' | 'h' | 'd'}`;
 
 /** Input required to consume one rate-limit allowance. */
-export type RateLimitInput = {
+type RateLimitInput = {
   /** Stable, privacy-safe identifier including its endpoint scope. */
   identifier: string;
   /** Requests allowed inside the window. */
@@ -15,7 +15,7 @@ export type RateLimitInput = {
 };
 
 /** Observable result of one rate-limit decision. */
-export type RateLimitResult = {
+type RateLimitResult = {
   /** Whether the caller may continue. */
   allowed: boolean;
   /** Remaining requests in the active window. */
@@ -33,10 +33,9 @@ type MemoryCounter = {
 /** Converts a supported window into milliseconds. */
 function getWindowMilliseconds(window: RateLimitWindow): number {
   const [amountText, unit] = window.split(' ');
-  const amount = Number(amountText);
   const unitMilliseconds = unit === 'm' ? 60_000 : unit === 'h' ? 3_600_000 : 86_400_000;
 
-  return amount * unitMilliseconds;
+  return Number(amountText) * unitMilliseconds;
 }
 
 /** Provides distributed production limits with a deterministic local fallback. */

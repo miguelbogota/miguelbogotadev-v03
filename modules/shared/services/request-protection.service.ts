@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 
+import { CHAT_REQUEST_LIMITS } from '../config/constants';
 import { rateLimitService, type RateLimitWindow } from './rate-limit.service';
 
 /** One independently enforced request quota. */
-export type RequestQuota = {
+type RequestQuota = {
   /** Stable namespace for the quota. */
   scope: string;
   /** Requests allowed within the window. */
@@ -15,25 +16,16 @@ export type RequestQuota = {
 };
 
 /** Rejected request-limit result. */
-export type RequestLimitRejection = {
+type RequestLimitRejection = {
   /** Seconds until the most restrictive rejected quota resets. */
   retryAfter: number;
 };
 
 /** Named request policies owned by the shared server boundary. */
-export type RequestLimitPolicy = 'chat' | 'chat-history' | 'mcp' | 'project-content';
-
-/** Optional identity and response details needed by a named request policy. */
-export type RequestLimitOptions = {
-  /** Protocol headers copied onto a rate-limit response. */
-  headers?: HeadersInit;
-};
+export type RequestLimitPolicy = 'chat' | 'chat-history' | 'mcp';
 
 /** Builds the complete quota list for one endpoint policy. */
-function getPolicyQuotas(
-  policy: RequestLimitPolicy,
-  identity: string,
-): RequestQuota[] {
+function getPolicyQuotas(policy: RequestLimitPolicy, identity: string): RequestQuota[] {
   const apiQuota: RequestQuota = {
     scope: 'api',
     identifier: identity,
@@ -45,8 +37,18 @@ function getPolicyQuotas(
     case 'chat':
       return [
         apiQuota,
-        { scope: 'chat-minute', identifier: identity, limit: 2, window: '1 m' },
-        { scope: 'chat-day', identifier: identity, limit: 5, window: '1 d' },
+        {
+          scope: 'chat-minute',
+          identifier: identity,
+          limit: CHAT_REQUEST_LIMITS.minute,
+          window: '1 m',
+        },
+        {
+          scope: 'chat-day',
+          identifier: identity,
+          limit: CHAT_REQUEST_LIMITS.day,
+          window: '1 d',
+        },
         { scope: 'chat-global-day', limit: 100, window: '1 d' },
         { scope: 'chat-global-month', limit: 2_000, window: '30 d' },
       ];
@@ -60,12 +62,6 @@ function getPolicyQuotas(
         { scope: 'mcp-minute', identifier: identity, limit: 30, window: '1 m' },
         { scope: 'mcp-day', identifier: identity, limit: 500, window: '1 d' },
         { scope: 'mcp-global-day', limit: 5_000, window: '1 d' },
-      ];
-
-    case 'project-content':
-      return [
-        apiQuota,
-        { scope: 'project-content', identifier: identity, limit: 60, window: '1 m' },
       ];
   }
 }
@@ -81,9 +77,6 @@ function getPolicyMessage(policy: RequestLimitPolicy): string {
 
     case 'mcp':
       return 'MCP request limit reached.';
-
-    case 'project-content':
-      return 'Project content request limit reached.';
   }
 }
 
@@ -174,40 +167,25 @@ export const requestProtectionService = new RequestProtectionService();
  *
  * @param request - Incoming endpoint request.
  * @param policy - Central policy to enforce.
- * @param options - Optional session identity and protocol headers.
  * @returns A rejection response, or `null` when the request may continue.
  */
 export async function enforceRequestLimit(
   request: Request,
   policy: RequestLimitPolicy,
-  options: RequestLimitOptions = {},
 ): Promise<Response | null> {
   if (process.env.NODE_ENV === 'development') {
     return null;
   }
 
-  try {
-    const identity = requestProtectionService.getRequestIdentity(request);
-    const rejection = await requestProtectionService.consume(
-      getPolicyQuotas(policy, identity),
-    );
+  const identity = requestProtectionService.getRequestIdentity(request);
+  const rejection = await requestProtectionService.consume(getPolicyQuotas(policy, identity));
 
-    if (!rejection) {
-      return null;
-    }
-
-    return Response.json(
-      { message: getPolicyMessage(policy) },
-      {
-        status: 429,
-        headers: { ...options.headers, 'Retry-After': String(rejection.retryAfter) },
-      },
-    );
-  } catch (error) {
-    if (policy === 'project-content') {
-      return null;
-    }
-
-    throw error;
+  if (!rejection) {
+    return null;
   }
+
+  return Response.json(
+    { message: getPolicyMessage(policy) },
+    { status: 429, headers: { 'Retry-After': String(rejection.retryAfter) } },
+  );
 }

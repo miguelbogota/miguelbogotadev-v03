@@ -5,4 +5,4 @@ export { Drawer, useDrawerNavigation } from './components/drawer';
 export { ProjectInfo } from './components/project-info';
 
 /** Project metadata contract. */
-export type { Project, ProjectContent } from './types/project.type';
+export type { Project } from './types/project.type';

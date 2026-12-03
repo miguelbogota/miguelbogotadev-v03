@@ -17,9 +17,9 @@ export const instant = false;
 
 /** Returns every currently published project path for build-time generation. */
 export async function generateStaticParams() {
-  const projects = await getCachedProjects();
-
-  return projects.map(({ id }) => ({ projectId: id }));
+  return (await getCachedProjects()).map(({ id }) => ({
+    projectId: id,
+  }));
 }
 
 /**
@@ -31,13 +31,19 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: ProjectPageProps): Promise<Metadata> {
   const { params } = props;
   const { projectId } = await params;
-  const project = await resolveProject(projectId);
+  const project = await getCachedProject(projectId).catch((error) => {
+    if (error instanceof RequestError && error.code === 404) {
+      notFound();
+    }
+
+    throw error;
+  });
 
   return seoService.getProjectMetadata(project);
 }
 
 /**
- * Renders a canonical project shell while Markdown loads progressively in the browser.
+ * Renders complete cached project details for the canonical route.
  *
  * @param props - Promise containing the project route identifier.
  * @returns The project details page.
@@ -45,7 +51,13 @@ export async function generateMetadata(props: ProjectPageProps): Promise<Metadat
 export default async function ProjectPage(props: ProjectPageProps) {
   const { params } = props;
   const { projectId } = await params;
-  const project = await resolveProject(projectId);
+  const project = await getCachedProject(projectId).catch((error) => {
+    if (error instanceof RequestError && error.code === 404) {
+      notFound();
+    }
+
+    throw error;
+  });
 
   return (
     <ProjectInfo
@@ -58,22 +70,4 @@ export default async function ProjectPage(props: ProjectPageProps) {
       }
     />
   );
-}
-
-/**
- * Resolves a route project and converts missing IDs into a Next.js 404 response.
- *
- * @param projectId - Project identifier from the route.
- * @returns The cached project metadata.
- */
-async function resolveProject(projectId: string) {
-  try {
-    return await getCachedProject(projectId);
-  } catch (error) {
-    if (error instanceof RequestError && error.code === 404) {
-      notFound();
-    }
-
-    throw error;
-  }
 }

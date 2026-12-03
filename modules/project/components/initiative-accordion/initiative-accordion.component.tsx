@@ -9,16 +9,9 @@ import { analyticsService } from '@/modules/analytics';
 import { type ProjectInitiative } from '../../types/project.type';
 import { ProjectMarkdown } from '../project-markdown';
 
-/** Loaded Markdown associated with one project initiative. */
-export type InitiativeContent = {
-  id: string;
-  markdown: string;
-};
-
 /** Properties for the initiative accordion. */
 export type InitiativeAccordionProps = {
   initiatives: ProjectInitiative[];
-  content: InitiativeContent[];
 };
 
 /**
@@ -26,14 +19,14 @@ export type InitiativeAccordionProps = {
  *
  * @example
  * ```tsx
- * <InitiativeAccordion initiatives={project.initiatives} content={content.initiatives} />
+ * <InitiativeAccordion initiatives={project.initiatives} />
  * ```
  *
- * @param props - Initiative previews and their preloaded Markdown bodies.
+ * @param props - Initiatives containing their published Markdown bodies.
  * @returns A disclosure list that keeps at most one initiative expanded.
  */
 export function InitiativeAccordion(props: InitiativeAccordionProps) {
-  const { initiatives, content } = props;
+  const { initiatives } = props;
   const sectionId = useId();
   const [openInitiativeId, setOpenInitiativeId] = useState<string | null>(null);
   const initiativeButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -76,7 +69,6 @@ export function InitiativeAccordion(props: InitiativeAccordionProps) {
           const isOpen = openInitiativeId === initiative.id;
           const buttonId = `${sectionId}-${initiative.id}-button`;
           const panelId = `${sectionId}-${initiative.id}-panel`;
-          const initiativeContent = content.find((item) => item.id === initiative.id);
 
           return (
             <article key={initiative.id} data-open={isOpen}>
@@ -104,49 +96,47 @@ export function InitiativeAccordion(props: InitiativeAccordionProps) {
                 </button>
               </h3>
 
-              {initiativeContent ? (
-                <div
-                  id={panelId}
-                  className="panel"
-                  role="region"
-                  aria-labelledby={buttonId}
-                  hidden={!isOpen}
-                >
-                  <div className="metadata">
-                    <h4>{initiative.industry}</h4>
-                    {initiative.links.length > 0 ? (
-                      <div className="links" aria-label={`${initiative.displayName} links`}>
-                        {initiative.links.map(({ url, label, icon }, linkIndex) => (
-                          <a
-                            key={`${url}-${label}`}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`${initiative.displayName}: ${label} (opens in a new tab)`}
-                            title={`${label} (opens in a new tab)`}
-                            onClick={() =>
-                              analyticsService.trackLink(
-                                'project',
-                                `initiative-${index + 1}-resource-${linkIndex + 1}`,
-                              )
-                            }
-                          >
-                            <i className={icon} aria-hidden="true" />
-                          </a>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="tags">
-                    {initiative.tags.map((tag, index) => (
-                      <span
-                        key={tag}
-                      >{`${tag}${index < initiative.tags.length - 1 ? ' • ' : ''}`}</span>
-                    ))}
-                  </div>
-                  <ProjectMarkdown markdown={initiativeContent.markdown} headingOffset={2} />
+              <div
+                id={panelId}
+                className="panel"
+                role="region"
+                aria-labelledby={buttonId}
+                hidden={!isOpen}
+              >
+                <div className="metadata">
+                  <h4>{initiative.industry}</h4>
+                  {initiative.links.length > 0 ? (
+                    <div className="links" aria-label={`${initiative.displayName} links`}>
+                      {initiative.links.map(({ url, label, icon }, linkIndex) => (
+                        <a
+                          key={`${url}-${label}`}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${initiative.displayName}: ${label} (opens in a new tab)`}
+                          title={`${label} (opens in a new tab)`}
+                          onClick={() =>
+                            analyticsService.trackLink(
+                              'project',
+                              `initiative-${index + 1}-resource-${linkIndex + 1}`,
+                            )
+                          }
+                        >
+                          <i className={icon} aria-hidden="true" />
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
+                <div className="tags">
+                  {initiative.tags.map((tag, index) => (
+                    <span
+                      key={tag}
+                    >{`${tag}${index < initiative.tags.length - 1 ? ' • ' : ''}`}</span>
+                  ))}
+                </div>
+                <ProjectMarkdown markdown={initiative.content} headingOffset={2} />
+              </div>
             </article>
           );
         })}

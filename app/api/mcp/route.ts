@@ -1,31 +1,25 @@
-import { createMcpHandler } from 'mcp-handler';
+import { createMcpServer } from '@genkit-ai/mcp';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 
-import { assistantService } from '@/modules/assistant/server';
-import { enforceRequestLimit } from '@/modules/shared/server';
+import { portfolioAi } from '@/modules/assistant/server';
 
-/** Stateless MCP handler exposing the complete current portfolio index. */
-const mcpHandler = createMcpHandler((server) => {
-  server.registerTool(
-    'get_portfolio',
-    {
-      title: 'Get Miguel Bogota Portfolio',
-      description:
-        'Returns Miguel Bogota’s complete current portfolio data, including projects, professional experience, initiatives, skills, roles, and published case-study content.',
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async () => ({
-      content: [{ type: 'text', text: await assistantService.getPortfolio() }],
-    }),
-  );
-});
-
-/** Applies the public MCP quota before delegating protocol handling to mcp-handler. */
+/** Applies the public quota and serves the registered Genkit tools over stateless MCP. */
 async function handleMcp(request: Request): Promise<Response> {
   try {
-    return (await enforceRequestLimit(request, 'mcp')) ?? mcpHandler(request);
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+    });
+    const server = createMcpServer(portfolioAi, {
+      name: 'miguel-bogota-portfolio',
+      version: '1.0.0',
+    });
+
+    await server.start(transport);
+
+    return transport.handleRequest(request);
   } catch {
     return Response.json({ message: 'MCP is unavailable.' }, { status: 503 });
   }
 }
 
-export { handleMcp as GET, handleMcp as POST };
+export { handleMcp as DELETE, handleMcp as GET, handleMcp as POST };

@@ -1,8 +1,8 @@
 import { cacheLife } from 'next/cache';
 
-import { API_URL, RequestError } from '@/modules/shared';
+import { API_URL, RequestError } from '@/modules/shared/server';
 
-import { type Project, type ProjectContent } from '../types/project.type';
+import { type Project } from '../types/project.type';
 
 /** Provides server-only access to the published project index. */
 class ProjectService {
@@ -35,86 +35,6 @@ class ProjectService {
         message: 'The projects API request could not be completed.',
       });
     }
-  }
-
-  /**
-   * Preloads a project overview and all initiative Markdown documents.
-   *
-   * @param project - Project reference containing its identifier and initiatives.
-   * @returns The complete long-form project content bundle.
-   * @throws {RequestError} When any required Markdown document cannot be loaded.
-   */
-  async getContent(
-    project: Pick<Project, 'id' | 'contentLayout' | 'initiatives'>,
-  ): Promise<ProjectContent> {
-    const { id, contentLayout, initiatives } = project;
-    const overviewPath = contentLayout === 'overview' ? [id, 'overview'] : [id];
-    const markdownRequests = [
-      this.getMarkdown({ projectId: id, contentPath: overviewPath }),
-      ...initiatives.map((initiative) =>
-        this.getMarkdown({ projectId: id, contentPath: [id, initiative.id] }),
-      ),
-    ];
-    const [overview, ...initiativeMarkdown] = await Promise.all(markdownRequests);
-
-    return {
-      overview,
-      initiatives: initiatives.map((initiative, index) => ({
-        id: initiative.id,
-        markdown: initiativeMarkdown[index] ?? '',
-      })),
-    };
-  }
-
-  /**
-   * Fetches one published Markdown document and removes its YAML frontmatter.
-   *
-   * @param input - Project identity and relative published content path.
-   * @returns Markdown without frontmatter.
-   * @throws {RequestError} When the Markdown document cannot be loaded.
-   */
-  private async getMarkdown(input: { projectId: string; contentPath: string[] }): Promise<string> {
-    const { projectId, contentPath } = input;
-
-    try {
-      const encodedPath = contentPath.map(encodeURIComponent).join('/');
-      const response = await fetch(`${API_URL}/projects/${encodedPath}.md`);
-
-      if (response.status === 404) {
-        throw new RequestError({
-          code: response.status,
-          message: `Project content for "${projectId}" was not found.`,
-        });
-      }
-
-      if (!response.ok) {
-        throw new RequestError({
-          code: response.status,
-          message: `Project content for "${projectId}" failed with status ${response.status}.`,
-        });
-      }
-
-      return this.removeFrontmatter(await response.text());
-    } catch (error) {
-      if (error instanceof RequestError) {
-        throw error;
-      }
-
-      throw new RequestError({
-        code: 500,
-        message: `Project content for "${projectId}" could not be loaded.`,
-      });
-    }
-  }
-
-  /**
-   * Removes one YAML frontmatter block from a Markdown document.
-   *
-   * @param markdown - Markdown returned by the upstream project endpoint.
-   * @returns The trimmed Markdown body.
-   */
-  private removeFrontmatter(markdown: string): string {
-    return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim();
   }
 }
 

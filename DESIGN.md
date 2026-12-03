@@ -214,7 +214,7 @@ The spacing system is nonlinear and intentionally generous: 0, 0.45rem, 0.9rem, 
 
 ### Project composition
 
-The canonical page and drawer share a 1000px details container. Action controls sit in a full-width row above it. The header is a two-column grid: date, title, and role on the left; external project links on the right. Summary and technology tags form a two-column row before the progressive Markdown. Experience entries continue into a single-open initiative accordion after their overview.
+The canonical page and drawer share a 1000px details container. Action controls sit in a full-width row above it. The header is a two-column grid: date, title, and role on the left; external project links on the right. Summary and technology tags form a two-column row before the complete Markdown. Experience entries continue into a single-open initiative accordion after their overview.
 
 The drawer begins 10 dynamic viewport units below the safe-area top, fills the remaining viewport, and uses the sheet background. The canonical route uses the same content without the overlay. This shared composition is essential: opening a drawer and following a shared project URL should reveal the same project story.
 
@@ -323,7 +323,7 @@ The drawer enters from below with opacity and translation over 700ms and exits t
 
 The required 1200:630 artwork opens the project surface inside a shallow 4:1 desktop banner and a 3:2 mobile banner. `object-fit: cover` with centered positioning balances the crop across the top and bottom instead of anchoring it to one edge. The project header then uses italic date, heavy title, role, and compact icon links. Summary and technology tags establish context before long-form content. Markdown uses a 1rem reading size, 1.75 line height, a compact `h1`–`h6` scale reduced by 20%, amber links and list markers, sheet-backed blockquotes and code blocks, horizontally contained tables, and full-width inline evidence images with a 0.9rem radius.
 
-The content skeleton is a long 72-character reading measure of neutral bars and two 3:2 media placeholders with a 1.4s opacity pulse. It is announced as a polite loading status and becomes static under reduced motion. One skeleton covers the overview and every initiative request; once it disappears, accordion interaction is immediate. Content failures replace only this region.
+Project overview and initiative Markdown render immediately from the cached project record. There is no secondary loading surface because opening a project does not start another content request.
 
 ### Initiative accordion
 

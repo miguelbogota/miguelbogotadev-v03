@@ -8,50 +8,9 @@ import { analyticsService } from '@/modules/analytics';
 import { seoService } from '@/modules/seo';
 import { Container, Footer, SITE_NAME } from '@/modules/shared';
 
-import { useProjectContent } from '../../hooks/use-project-content';
 import { type Project } from '../../types/project.type';
 import { InitiativeAccordion } from '../initiative-accordion';
 import { ProjectMarkdown } from '../project-markdown';
-
-/** Ordered placeholder shapes representing a long project case study. */
-const SKELETON_LINES = [
-  'heading',
-  'long',
-  'medium',
-  'long',
-  'short',
-  'media',
-  'heading',
-  'long',
-  'long',
-  'medium',
-  'short',
-  'heading',
-  'long',
-  'medium',
-  'long',
-  'short',
-  'media',
-  'long',
-] as const;
-
-/** Placeholder matching the shape of the Markdown content while it loads. */
-function ProjectContentSkeleton() {
-  return (
-    <div
-      className="content-skeleton"
-      role="status"
-      aria-label="Loading project details"
-      aria-live="polite"
-    >
-      <div aria-hidden="true">
-        {SKELETON_LINES.map((size, index) => (
-          <span key={`${size}-${index}`} className={size} />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /** Props for the ProjectInfo component. */
 export type ProjectInfoProps = {
@@ -67,13 +26,22 @@ export type ProjectInfoProps = {
  * This component is designed to be reusable and can be used in both the drawer and standalone pages.
  *
  * @param props - Project metadata, optional actions, and title-management behavior.
- * @returns The progressive project details presentation.
+ * @returns The complete project details presentation.
  */
 export function ProjectInfo(props: ProjectInfoProps) {
   const { project, backButton, closeButton, manageDocumentTitle = true } = props;
-  const { displayName, summary, industry, startedAt, role, tags, artwork, links, initiatives } =
-    project;
-  const { content, contentError, isLoadingContent } = useProjectContent(project);
+  const {
+    displayName,
+    summary,
+    content,
+    industry,
+    startedAt,
+    role,
+    tags,
+    artwork,
+    links,
+    initiatives,
+  } = project;
 
   // Set document title when component mounts and clean up on unmount.
   useEffect(() => {
@@ -141,23 +109,10 @@ export function ProjectInfo(props: ProjectInfoProps) {
           <img src={artwork.src} alt={artwork.alt} width={1200} height={630} fetchPriority="high" />
         </div>
 
-        {isLoadingContent ? (
-          <ProjectContentSkeleton />
-        ) : content ? (
-          <>
-            <article>
-              <ProjectMarkdown markdown={content.overview} />
-            </article>
-            <InitiativeAccordion initiatives={initiatives} content={content.initiatives} />
-          </>
-        ) : contentError?.code === 404 ? (
-          <p className="content-status">Project details were not found.</p>
-        ) : contentError ? (
-          <p className="content-status">Project details are temporarily unavailable.</p>
-        ) : (
-          <p className="content-status">Project details are unavailable.</p>
-        )}
-
+        <article>
+          <ProjectMarkdown markdown={content} />
+        </article>
+        <InitiativeAccordion initiatives={initiatives} />
       </Container>
       <Footer />
     </div>

@@ -18,7 +18,7 @@ Success means visitors can quickly understand Miguel's capabilities, open the pr
 
 ## Positioning
 
-This is an engineering portfolio built as a product rather than a static résumé. It combines outcome-focused project case studies, direct technical context, progressive Markdown details, and an interactive cat that makes the experience recognizably Miguel's.
+This is an engineering portfolio built as a product rather than a static résumé. It combines outcome-focused project case studies, direct technical context, complete Markdown details, and an interactive cat that makes the experience recognizably Miguel's.
 
 The voice is confident enough to brag about strong work without inventing claims, metrics, customers, or evidence.
 
@@ -28,7 +28,7 @@ The voice is confident enough to brag about strong work without inventing claims
 - Visitors review it on desktop and mobile, often arriving through a shared home or project URL.
 - The home page introduces Miguel, provides searchable and paginated work, and links to social profiles and the résumé.
 - Project cards open details in a drawer while preserving canonical, directly shareable project routes.
-- Project metadata is loaded on the server; long-form Markdown loads when a project is opened.
+- Complete project metadata and Markdown are loaded together through one cached server request.
 - Light, dark, and system themes are supported.
 - An informational notice describes pseudonymous analytics and links to the privacy page.
 - A floating public assistant streams bounded answers about Miguel from current published work and briefly retains completed anonymous conversations for review.
@@ -38,14 +38,13 @@ The voice is confident enough to brag about strong work without inventing claims
 
 - Next.js 16 App Router with Cache Components is the application framework.
 - Code and modules live at the repository root; there is intentionally no `src` directory.
-- Project metadata and Markdown come from the companion `miguelbogotadev-api` repository.
+- Complete project records come from the companion `miguelbogotadev-api` repository.
 - Known projects are generated at build time while newly published project IDs remain available at runtime.
 - The project drawer intentionally uses lightweight browser-history navigation rather than intercepted routes.
-- Browser Markdown requests pass through an internal Next.js API route so upstream paths and raw failures stay server-side.
 - Firebase Analytics records only sanitized, pseudonymous events. Search text, user-entered content, raw errors, query strings, fragments, and complete outbound URLs are excluded.
 - Firebase App Hosting is the production target and uses native Next.js inference; generated hosting bundles and unnecessary hosting configuration do not belong in source control.
 - The site must remain useful when analytics is unavailable.
-- The site must remain useful when the assistant, OpenRouter, rate-limit storage, or MCP endpoint is unavailable.
+- The site must remain useful when the assistant, Google AI, rate-limit storage, or MCP endpoint is unavailable.
 
 ## Brand Commitments
 

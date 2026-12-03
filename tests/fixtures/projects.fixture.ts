@@ -17,9 +17,10 @@ export const projectFixture: Project = {
   endedAt: null,
   isCurrent: true,
   isArchived: false,
-  contentLayout: 'overview',
+  type: 'personal',
   displayName: 'Portfolio Project',
   summary: 'A representative portfolio project used by tests.',
+  content: '## Architecture\n\nBuilt with **server-driven UI**.\n\n- Go backend\n- React frontend',
   role: 'Software Engineer',
   companyName: 'Personal Project',
   industry: 'Developer Tools',
@@ -44,6 +45,7 @@ export const projectFixture: Project = {
       id: 'architecture',
       displayName: 'Platform Architecture',
       summary: 'A shared platform designed for independent product teams.',
+      content: '## Platform Architecture details\n\nComplete architecture case study.',
       role: 'Senior Software Engineer',
       industry: 'Developer Infrastructure',
       tags: ['Architecture', 'React'],
@@ -53,12 +55,16 @@ export const projectFixture: Project = {
       id: 'delivery',
       displayName: 'Progressive Delivery',
       summary: 'A controlled rollout system for high-traffic product changes.',
+      content: '## Progressive Delivery details\n\nComplete delivery case study.',
       role: 'Senior Software Engineer',
       industry: 'Developer Infrastructure',
       tags: ['Experimentation', 'Observability'],
       links: [],
     },
   ],
+  metadata: {
+    assistantContext: 'Miguel designed and delivered the portfolio project.',
+  },
 };
 
 /**

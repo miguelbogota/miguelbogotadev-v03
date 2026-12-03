@@ -376,11 +376,6 @@
         "purpose": "Drawer and backdrop entry/exit continuity."
       },
       {
-        "name": "skeleton-progress",
-        "value": "1.4s ease-in-out infinite",
-        "purpose": "Combined overview and initiative Markdown loading indicator; disabled for reduced motion."
-      },
-      {
         "name": "assistant-float",
         "value": "0.22s cubic-bezier(0.22, 1, 0.36, 1)",
         "purpose": "Subtle inset assistant entry, exit, and transient launcher hint."

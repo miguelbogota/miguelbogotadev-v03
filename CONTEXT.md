@@ -15,11 +15,11 @@ The experience is intentionally small:
 
 - no account, CMS, or first-party form; Firestore is used only for optional assistant history;
 - no application backend beyond thin Next.js request boundaries;
-- project metadata and Markdown are published by the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository;
+- complete project records are published by the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository;
 - Firebase Analytics is optional and privacy-limited;
 - Firebase App Hosting is the production deployment target.
 
-The portfolio must remain useful when analytics, project Markdown, remote imagery, or the interactive cat is unavailable. Project metadata failures are route-level failures; optional and progressive content should degrade locally.
+The portfolio must remain useful when analytics, remote imagery, or the interactive cat is unavailable. Project-index failures are route-level failures.
 
 ## Runtime and toolchain
 
@@ -30,9 +30,10 @@ The portfolio must remain useful when analytics, project Markdown, remote imager
 | Rendering | React 19 | Server Components are the default; interactivity opts into client code. |
 | Language | Strict TypeScript | No `any`, non-null assertions, or broad escape casts. |
 | Styling | Root-level SCSS | Global tokens live in `styles`; component styles are colocated. |
-| Content | Remote JSON and Markdown | Metadata is server-loaded; Markdown is browser-loaded on demand. |
+| Content | Remote JSON | Complete project records, including Markdown, are server-loaded and cached. |
 | 3D | Three.js and React Three Fiber | Used only by the interactive profile cat. |
 | Analytics | Firebase Analytics / GA4 | Production-only, lazy, sanitized, and optional. |
+| Assistant | Firebase Genkit / Gemini | Server-only agent and shared MCP tools; optional and rate-limited. |
 | Testing | Vitest, jsdom, Testing Library | Tests live beside module implementations. |
 | Quality | ESLint, Prettier, TypeScript, Husky | CI exposes lint, build, and tests independently. |
 | Hosting | Firebase App Hosting | Uses native Next.js framework inference. |
@@ -60,6 +61,7 @@ modules/              Singular domain and shared modules
 styles/               Global Sass entry points, semantic tokens, reset, and base rules
 tests/                Shared test renderer and reusable fixtures
 public/               Static assets such as the favicon and fallback social card
+proxy.ts              Central quota enforcement for executable API routes
 .github/               Issue templates, pull-request template, and quality workflow
 .husky/                Local pre-commit quality gate
 ```
@@ -71,9 +73,9 @@ Each module owns a root `index.ts`, a `README.md`, and only the folders it needs
 | Module | Owns | Public boundary |
 | --- | --- | --- |
 | `analytics` | Sanitized events, Firebase adapter, route tracking, analytics notice | `AnalyticsNotice`, `AnalyticsTracker`, `analyticsService` |
-| `assistant` | Public chatbot, current portfolio retrieval, OpenRouter adapter, conversation retention, read-only MCP tools | `AssistantChat`; server routes use `assistant/server` |
+| `assistant` | Public chatbot, current portfolio retrieval, Genkit agent, conversation retention, read-only MCP tools | `AssistantChat`; server routes use `assistant/server` |
 | `profile` | Introductory copy, portrait, interactive Three.js cat | `ProfileSection` |
-| `project` | Project contract, server metadata access, browser Markdown access, drawer, project presentation | Browser root plus `project/server` |
+| `project` | Project contract, cached server access, drawer, and project presentation | Browser root plus `project/server` |
 | `seo` | Home, privacy, project, manifest, robots, and sitemap metadata | `seoService` |
 | `shared` | Layout primitives, navigation, footer, errors, state, hooks, shared configuration, request protection | Browser root plus `shared/server` |
 | `social` | Contact copy and external social links | `SocialSection` |
@@ -85,42 +87,42 @@ Each module owns a root `index.ts`, a `README.md`, and only the folders it needs
 | Route | Rendering and responsibility |
 | --- | --- |
 | `/` | Server-loads cached project metadata and theme cookie; composes profile, work, social, footer, and drawer. |
-| `/project/[projectId]` | Canonical project route. Resolves cached metadata, builds project SEO, and lets the browser progressively load Markdown. |
+| `/project/[projectId]` | Canonical project route. Resolves the complete cached project and builds project SEO. |
 | `/privacy` | Static explanation of storage, sanitized analytics, diagnostics, providers, and browser controls. |
-| `/api/project/[projectId]/content` | Internal backend-for-frontend route that proxies and sanitizes project Markdown failures. |
 | `/api/chat` | Restores and answers the caller’s IP-associated, rate-limited portfolio conversation using the complete current project index. |
-| `/api/mcp` | Public stateless `mcp-handler` endpoint exposing the complete current project index through one read-only tool. |
+| `/api/mcp` | Public stateless Genkit MCP endpoint exposing compact discovery and focused project search tools. |
 | `/manifest.webmanifest` | Typed Next.js metadata route backed by `seoService`. |
 | `/robots.txt` | Typed crawler policy backed by `seoService`. |
 | `/sitemap.xml` | Cached project-driven public route inventory backed by `seoService`. |
 
 `app/layout.tsx` owns the document language, Barlow font, theme attribute, Boxicons stylesheets, global metadata base, analytics tracker, and analytics notice. Route files should remain thin: Next.js conventions stay in `app`, reusable logic stays in modules.
 
-It also mounts the floating `AssistantChat` once. The chat remains a client island; OpenRouter, request protection, current portfolio retrieval, and MCP registration remain server-only.
+It also mounts the floating `AssistantChat` once. The chat remains a client island; Genkit, Google AI, request protection, current portfolio retrieval, and MCP registration remain server-only.
 
 ## Assistant, MCP, and request protection
 
-The portfolio has one assistant service with two delivery surfaces:
+The portfolio has one knowledge service shared by two delivery surfaces:
 
 ```text
 miguelbogotadev-api
-  -> projects.json
-     -> assistantService -> OpenRouter SDK stream -> /api/chat -> AssistantChat
-                         -> Cloud Firestore conversation memory
-     -> mcp-handler -> /api/mcp -> external AI client
+  -> cached projects.json
+     -> knowledgeService
+        -> Genkit tools + portfolioAgent -> assistantService -> /api/chat -> AssistantChat
+        |                                              \-> Cloud Firestore conversation memory
+        -> Genkit MCP server -> /api/mcp -> external AI client
 ```
 
-The public chat is not a general-purpose assistant. It answers only from the complete current `projects.json`, refuses unsupported claims, uses a 400-character question limit, requests no more than 250 output tokens, streams plain text, and sends no visitor question to analytics. `GET /api/chat` restores history and `POST /api/chat` validates same-origin browser requests before generating an answer.
+The public chat is not a general-purpose assistant. It answers only from portfolio evidence retrieved through `get_summarized_projects` and `search_projects`, refuses unsupported claims, uses a 400-character question limit, asks the model to keep answers within three sentences and 120 words, streams plain text, and sends no visitor question to analytics. Compact summaries contain only display name, company, role, industry, tags, summary, and assistant context; complete Markdown records enter model context only for focused search matches. A Genkit conversational agent owns schema validation and automatic tool execution, bounded to two model turns. `GET /api/chat` restores history and `POST /api/chat` validates same-origin browser requests before generating an answer through Google’s Gemini API.
 
 After a complete streamed answer, the server appends the question, answer, model, creation time, and 30-day expiry to one document in the `conversations` Firestore collection. The document ID is the salted one-way request-address digest already used for rate limiting; the raw address is never stored. This intentionally simple identity can group visitors behind the same home, office, carrier, or VPN address into one conversation. Firebase Admin is the only Firestore access path; browser rules deny conversation reads and writes. Local development may use the emulator or Application Default Credentials, and write failures do not break the visitor response. Production must enable Firestore TTL on `expiresAt` to enforce the stated retention.
 
-Origin checks reduce browser abuse but are not treated as authentication. One shared named-policy function owns endpoint quotas and sanitized 429 responses. Upstash counters enforce per-minute, per-address, daily-global, and 30-day-global quotas before OpenRouter is called. Raw addresses are salted and hashed before becoming rate-limit or conversation keys. Production fails closed when hashing or shared-limit configuration is absent.
+Origin checks reduce browser abuse but are not treated as authentication. The root `proxy.ts` applies named quota policies to `/api/chat` and `/api/mcp` before their route handlers run, while the shared request-protection service owns policy limits and sanitized 429 responses. Upstash counters enforce per-minute, per-address, daily-global, and 30-day-global quotas before Gemini is called. The chat mirrors its 2-per-minute and 5-per-day visitor quotas in local storage using timestamps only, disabling the composer and refusing application submissions until the rolling window expires. This browser state improves feedback and can be cleared or modified by the visitor; the server limiter remains authoritative. Raw addresses are salted and hashed before becoming rate-limit or conversation keys. Production fails closed when hashing or shared-limit configuration is absent.
 
-The MCP endpoint must accept legitimate traffic from external AI clients, so it cannot require the portfolio browser Origin. It is public, stateless, read-only, and independently rate-limited. Its single `get_portfolio` tool returns the same complete current `projects.json` used to ground chat. MCP never invokes OpenRouter: the connected AI client owns inference cost.
+The MCP endpoint must accept legitimate traffic from external AI clients, so it cannot require the portfolio browser Origin. It is public, stateless, read-only, and independently rate-limited. Genkit’s MCP server exposes the same `get_summarized_projects` and `search_projects` tools used by chat through the SDK’s web-standard HTTP transport. MCP never invokes Gemini: the connected AI client owns inference cost.
 
-The existing project-content route also uses the shared general API and endpoint quotas. The companion API is static GitHub Pages content; it has no executable request boundary on which application rate limiting could run.
+The companion API is static GitHub Pages content; it has no executable request boundary on which application rate limiting could run.
 
-Required production secrets are documented in `.env.example`: OpenRouter key/model, rate-limit salt, Upstash REST credentials, and optional local Firebase credentials. They are server-only and must never use a `NEXT_PUBLIC_` prefix.
+Required production secrets are documented in `.env.example`: Gemini API key, rate-limit salt, Upstash REST credentials, and optional local Firebase credentials. They are server-only and must never use a `NEXT_PUBLIC_` prefix.
 
 The root and home exports set `instant = false` because their document shell depends on the request's theme cookie. The project route also opts out of instant-navigation validation because `notFound()` intentionally replaces the segment. These exports are version-specific decisions; consult the local Next.js 16 documentation before changing them.
 
@@ -146,27 +148,11 @@ The Next.js cache is the authoritative project-index cache. Do not add a paralle
 4. `generateMetadata()` and the page use the same cached project lookup.
 5. The route renders metadata immediately and mounts `ProjectInfo`; no route-level loading file is needed for Markdown.
 
-### Progressive Markdown
+### Project content
 
-Long-form content is intentionally absent from the home payload and server-rendered project shell. A project may publish one overview or an overview plus initiative case studies. When either the drawer or canonical page mounts `ProjectInfo`:
+The companion API compiles metadata, overview Markdown, and initiative Markdown into one `projects.json` document. `getCachedProjects()` fetches that document once through the named Next.js cache profile. The home, canonical route, drawer, sitemap, SEO, assistant knowledge service, and MCP reuse the resulting project records rather than requesting separate Markdown files.
 
-```text
-ProjectInfo
-  -> projectClient.getContent({ id })
-  -> GET /api/project/{encoded-id}/content
-  -> getCachedProject(id)
-  -> projectService.getContent(project)
-  -> Promise.all(overviews and initiative Markdown)
-  -> remove YAML frontmatter from every document
-  -> return one JSON content bundle
-  -> ProjectInfo reveals the overview and initiative accordion together
-```
-
-Projects with `contentLayout: 'standalone'` load `/projects/{id}.md`. Projects with `contentLayout: 'overview'` load `/projects/{id}/overview.md`, even when their initiative collection is empty, and load every `/projects/{id}/{initiativeId}.md` document concurrently when initiatives exist. The browser sees only the internal API route, not upstream URL construction or raw upstream errors. The internal route maps missing content to a sanitized `404` message and all other failures to a sanitized unavailable response. Raw HTML is not enabled in `react-markdown`.
-
-`ProjectInfo` resets its content state when the project ID changes. One long-form skeleton, including media placeholders, remains visible until the overview and every initiative body have loaded; accordion interaction never starts another request or loading state. The accordion keeps at most one initiative open. When a visitor switches directly between open initiatives, the newly opened heading moves below the fixed navigation so reading resumes from its beginning. Missing and temporary failures use different, short user-facing messages. This local progressive state is distinct from a Next.js route `loading.tsx` boundary.
-
-`useProjectContent` owns that progressive browser state. It passes an `AbortSignal` through `projectClient`, cancels the request when the project changes or the details component unmounts, and ignores cancellation as a normal lifecycle event rather than reporting it as a content failure.
+`ProjectInfo` renders `project.content` immediately and passes each initiative's own `content` to the accordion. Opening a project or initiative starts no content request and needs no skeleton or local failure state. Raw HTML remains disabled in `react-markdown`. The accordion keeps at most one initiative open; switching directly between initiatives moves the newly opened heading below the fixed navigation so reading resumes from its beginning.
 
 ## Navigation and state
 
@@ -199,8 +185,6 @@ The cookie is site-wide and `SameSite=Lax`. A missing value resolves to `system`
 | Unknown project ID | Cached lookup throws `RequestError(404)`; route invokes project `notFound()`. |
 | Project route failure | Segment `error.tsx` logs the opaque Next.js digest and offers `reset()`. |
 | Root rendering failure | `global-error.tsx` delegates to the shared standalone `GlobalError`. |
-| Markdown missing | `ProjectInfo` shows a project-details-not-found status. |
-| Markdown temporary failure | `ProjectInfo` shows a temporary-unavailable status and logs a fixed exception category. |
 | Cat failure | A local shared error boundary prevents the profile from taking down the page. |
 | Analytics unsupported or unconfigured | Initialization returns `null`; product behavior continues. |
 
@@ -262,7 +246,7 @@ They identify the Firebase web application; they are not server secrets. Do not 
 - Controls use labels or accessible names; decorative icons are hidden from assistive technology.
 - The cat supports horizontal drag, touch activation, and Left/Right arrow rotation.
 - Critical behavior may not depend on hover; touch and mobile treatments must remain usable.
-- Project-card loading/error artwork and content skeleton animation stop under `prefers-reduced-motion: reduce`.
+- Project-card loading/error artwork animation stops under `prefers-reduced-motion: reduce`.
 - Published project and profile images need useful alternative text.
 - Layouts must remain readable without horizontal page scrolling. Wide Markdown tables may scroll inside their own region.
 
@@ -299,7 +283,7 @@ Use these paths as a starting point; always inspect current callers before editi
 | --- | --- | --- |
 | Add or change a project field | `modules/project/types/project.type.ts`, companion API index | fixtures, cards, details, SEO, tests, module README |
 | Change project freshness | `next.config.ts`, `project.service.ts` | home, static params, sitemap, tests, local Next.js docs |
-| Change Markdown behavior | project client/service, internal API route, `ProjectInfo` | privacy/security boundary, skeleton/error states, tests |
+| Change Markdown behavior | project type, `ProjectInfo`, `ProjectMarkdown` | API compiler output, initiative accordion, tests |
 | Change drawer behavior | drawer component and routing hooks | history, focus restoration, canonical route, mobile |
 | Change navigation | shared navigation and scroll-spy | hashes, fixed-header offset, analytics, keyboard behavior |
 | Change theme | theme service/picker and global variables | server cookie read, light/dark/system, tests |
@@ -313,8 +297,7 @@ Use these paths as a starting point; always inspect current callers before editi
 - Keep the root-level architecture; do not introduce `src`.
 - Keep modules singular and their public APIs narrow.
 - Keep `app` thin and route-oriented.
-- Keep the browser-facing project endpoint internal to the application; it is a boundary, not a secret.
-- Keep long-form Markdown client-loaded when a project opens.
+- Keep the upstream project endpoint server-only and reuse the cached complete project index.
 - Keep browser-history drawer routing unless the product decision explicitly changes.
 - Keep native Next.js metadata routes and the centralized SEO service.
 - Keep Firebase configuration optional and runtime-provided.
@@ -346,8 +329,7 @@ Before handing off a meaningful change:
 
 - **Canonical project route:** The directly accessible `/project/{id}` page used for sharing and SEO.
 - **Drawer route:** The same canonical URL represented as an in-page drawer during home browsing.
-- **Project index:** Upstream `index.json` containing all published project metadata.
-- **Progressive content:** Long-form Markdown requested only after project details open.
+- **Project index:** Upstream `projects.json` containing complete published project records and Markdown.
 - **Internal API:** A same-origin Next.js route that protects upstream structure and sanitizes errors; it is visible to browser developer tools.
 - **Cache Components:** The Next.js 16 caching model used by the named project cache profile.
 - **Informational notice:** The analytics disclosure with an acknowledgment button, not a consent gate.

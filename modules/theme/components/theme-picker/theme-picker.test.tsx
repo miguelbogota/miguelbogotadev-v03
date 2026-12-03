@@ -35,17 +35,21 @@ describe('components / ThemePicker', () => {
   });
 
   it('should hide dropdown menu on mouse leave after a short delay', () => {
-    render(<ThemePicker />);
+    vi.useFakeTimers();
 
-    const mainButton = screen.getByRole('button', { name: /theme selector/i });
+    try {
+      render(<ThemePicker />);
 
-    fireEvent.mouseEnter(mainButton);
-    fireEvent.mouseLeave(mainButton);
+      const mainButton = screen.getByRole('button', { name: /theme selector/i });
 
-    // Wait for the timeout to trigger
-    act(() => vi.runAllTimers());
+      fireEvent.mouseEnter(mainButton);
+      fireEvent.mouseLeave(mainButton);
+      act(() => vi.runAllTimers());
 
-    expect(screen.queryByRole('button', { name: /light/i })).toBeFalsy();
+      expect(screen.queryByRole('button', { name: /light/i })).toBeFalsy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should set data-theme to light when light option is clicked', () => {

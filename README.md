@@ -11,12 +11,12 @@ The portfolio introduces who I am, presents selected projects, and lets visitors
 It includes:
 
 - searchable and paginated project work;
-- server-loaded and cached project metadata;
-- progressively loaded Markdown case studies;
+- server-loaded and cached project records;
+- immediately available Markdown case studies;
 - light, dark, and system themes;
 - project-specific SEO and social previews;
 - privacy-limited Firebase Analytics;
-- a streaming, rate-limited OpenRouter assistant with short-lived Firestore conversation review and a read-only live MCP endpoint;
+- a streaming, rate-limited Genkit assistant with short-lived Firestore conversation review and a read-only live MCP endpoint;
 - an interactive Three.js cat, because technical credibility has limits.
 
 ## Run it locally
@@ -31,11 +31,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Project metadata, Markdown, images, the résumé, and the cat models come from the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository.
+Project records, images, the résumé, and the cat models come from the companion [`miguelbogotadev-api`](https://github.com/miguelbogota/miguelbogotadev-api) repository.
 
 Firebase Analytics is optional. Without its public environment configuration, the portfolio continues to work and analytics remains disabled.
 
-The assistant is optional. Configure the server-only OpenRouter, request-hashing, and Upstash values listed in `.env.example` to enable it safely in production. Firestore conversation review uses the existing Firebase project ID and App Hosting credentials; enable TTL on `conversations.expiresAt` for the documented 30-day retention. Without assistant configuration, the portfolio remains available and assistant requests fail closed.
+The assistant is optional. Configure the server-only Gemini, request-hashing, and Upstash values listed in `.env.example` to enable it safely in production. Firestore conversation review uses the existing Firebase project ID and App Hosting credentials; enable TTL on `conversations.expiresAt` for the documented 30-day retention. Without assistant configuration, the portfolio remains available and assistant requests fail closed.
 
 ## Commands
 
@@ -46,6 +46,7 @@ npm run typecheck  # Generate route types and check TypeScript
 npm run build      # Create a production build
 npm test           # Run the Vitest suite
 npm run format     # Format the repository
+npm run genkit:dev # Inspect the assistant and tool traces in Genkit's Dev UI
 ```
 
 The complete local quality gate is:

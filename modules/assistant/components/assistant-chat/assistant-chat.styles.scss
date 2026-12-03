@@ -4,7 +4,7 @@
   bottom: max(var(--space-2), env(safe-area-inset-bottom));
   z-index: var(--snackbar);
 
-  & > button {
+  & > .launcher {
     position: relative;
     display: grid;
     width: 52px;
@@ -26,7 +26,7 @@
       font-size: 1.35rem;
     }
 
-    & > .assistant-chat__hint {
+    & > .hint {
       position: absolute;
       right: calc(100% + var(--space-1));
       width: max-content;
@@ -46,7 +46,7 @@
       animation: assistant-hint 2.8s 0.6s both cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    & > .assistant-chat__ai-mark {
+    & > .ai-mark {
       position: absolute;
       top: -5px;
       right: -5px;
@@ -74,7 +74,7 @@
     }
   }
 
-  & > section {
+  & > .panel {
     position: fixed;
     top: max(var(--space-2), env(safe-area-inset-top));
     right: max(var(--space-2), env(safe-area-inset-right));
@@ -104,7 +104,7 @@
       animation: assistant-panel-out 0.16s ease-in forwards;
     }
 
-    & > header {
+    & > .panel-header {
       display: flex;
       width: 100%;
       min-width: 0;
@@ -113,7 +113,7 @@
       padding: var(--space-2) var(--space-3);
       border-bottom: 1px solid var(--background-border); /* taste-skill-ignore: requested conversation separator */
 
-      & > div {
+      & > .heading {
         min-width: 0;
 
         & > h2 {
@@ -130,7 +130,7 @@
         }
       }
 
-      & > button {
+      & > .close-button {
         display: inline-grid;
         width: 44px;
         height: 44px;
@@ -151,7 +151,7 @@
       }
     }
 
-    & > aside {
+    & > .limits {
       display: grid;
       width: 100%;
       min-width: 0;
@@ -179,7 +179,7 @@
       }
     }
 
-    & > div {
+    & > .conversation {
       display: flex;
       width: 100%;
       min-width: 0;
@@ -191,21 +191,42 @@
       scrollbar-color: var(--background-border) transparent;
       scrollbar-gutter: stable;
 
-      & > p {
+      & > .message,
+      & > .error {
         max-width: 92%;
         margin: 0;
-        color: var(--text-secondary);
         font-size: 0.9rem;
         line-height: 1.5;
+        color: var(--text-secondary);
         overflow-wrap: anywhere;
         white-space: pre-wrap;
+
+        & > p {
+          margin: 0;
+          font-size: 0.9rem;
+          line-height: 1.5;
+        }
+
+        & a {
+          color: var(--text-primary);
+          text-decoration-color: var(--primary);
+          text-underline-offset: 0.2em;
+          font-weight: 500;
+
+          &:hover {
+            color: var(--primary);
+          }
+        }
 
         &[data-role='user'] {
           align-self: flex-end;
           max-width: 84%;
           color: var(--text-primary);
-          font-weight: 500;
           text-align: right;
+
+          > p {
+            font-weight: 600;
+          }
         }
 
         &[role='alert'] {
@@ -213,7 +234,7 @@
         }
       }
 
-      & > .assistant-chat__status {
+      & > .status {
         display: inline-flex;
         align-items: baseline;
         gap: 0.1rem;
@@ -221,14 +242,14 @@
         font-size: 0.82rem;
       }
 
-      & > .assistant-chat__skeleton {
+      & > .skeleton {
         display: grid;
         gap: var(--space-2);
 
         & > span {
           width: 86%;
           height: 0.85rem;
-          background: var(--background-sheet);
+          background: var(--text-disabled);
           border-radius: 0.4rem;
           animation: assistant-skeleton 1.2s ease-in-out infinite alternate;
 
@@ -242,7 +263,7 @@
         }
       }
 
-      & > .assistant-chat__load-error {
+      & > .load-error {
         display: grid;
         gap: var(--space-1);
 
@@ -252,7 +273,7 @@
           font-size: 0.86rem;
         }
 
-        & > button {
+        & > .retry-button {
           justify-self: start;
           min-height: 44px;
           padding: 0 var(--space-2);
@@ -268,7 +289,7 @@
       }
     }
 
-    & > form {
+    & > .composer {
       display: grid;
       width: 100%;
       min-width: 0;
@@ -282,7 +303,7 @@
         font-weight: 600;
       }
 
-      & > textarea {
+      & > .question-field {
         box-sizing: border-box;
         inline-size: 100%;
         min-inline-size: 100%;
@@ -309,22 +330,27 @@
         &:focus-visible {
           border-color: var(--primary);
         }
+
+        &:disabled {
+          color: var(--text-disabled);
+          cursor: not-allowed;
+          opacity: 1;
+        }
       }
 
-      & > div {
+      & > .actions {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: var(--space-2);
 
-        & > span {
+        & > .character-count {
           color: var(--text-secondary);
           font-size: 0.75rem;
           font-variant-numeric: tabular-nums;
         }
 
-        & > button {
-          min-width: 72px;
+        & > .send-button {
           min-height: 44px;
           padding: var(--space-1) var(--space-2);
           color: var(--text-inverted);
@@ -352,7 +378,7 @@
     }
   }
 
-  &--open > button {
+  &[data-state='open'] > .launcher {
     position: absolute;
     width: 1px;
     height: 1px; /* taste-skill-ignore: visually hidden focus-restoration control */
@@ -360,7 +386,7 @@
     clip-path: inset(50%);
   }
 
-  &--open > button > .assistant-chat__hint {
+  &[data-state='open'] > .launcher > .hint {
     display: none;
   }
 
@@ -368,7 +394,7 @@
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
 
-    & > section {
+    & > .panel {
       inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
         max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       inline-size: auto;
@@ -379,22 +405,22 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & > button > .assistant-chat__hint {
+    & > .launcher > .hint {
       animation: none;
     }
 
-    & > section,
-    & > section[data-state] {
+    & > .panel,
+    & > .panel[data-state] {
       animation-duration: 1ms;
     }
 
-    & > section > div > .assistant-chat__skeleton > span {
+    & > .panel > .conversation > .skeleton > span {
       animation: none;
     }
   }
 }
 
-body:has(.analytics-notice) .assistant-chat:not(.assistant-chat--open) {
+body:has(.analytics-notice) .assistant-chat[data-state='closed'] {
   bottom: calc(max(var(--space-2), env(safe-area-inset-bottom)) + 96px);
 
   @media (width <= 600px) {
