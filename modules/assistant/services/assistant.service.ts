@@ -22,7 +22,7 @@ class AssistantService {
   /**
    * Restores the conversation stored for one pseudonymous request identity.
    *
-   * @param visitorId - Salted request-address digest created at the request boundary.
+   * @param visitorId - Opaque browser identity created at the request boundary.
    * @returns Stored messages in conversational order.
    */
   async getMessages(visitorId: string): Promise<AssistantMessage[]> {
@@ -49,7 +49,7 @@ class AssistantService {
   /**
    * Streams one Genkit answer grounded through portfolio retrieval and recent conversation.
    *
-   * @param visitorId - Salted request-address digest used for conversation memory.
+   * @param visitorId - Opaque browser identity used for conversation memory.
    * @param question - Validated visitor question.
    * @returns Plain-text fragments in model delivery order.
    * @throws {Error} When Gemini or portfolio data is unavailable.

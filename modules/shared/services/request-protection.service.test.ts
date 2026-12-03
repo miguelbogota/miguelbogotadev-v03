@@ -18,6 +18,35 @@ describe('requestProtectionService', () => {
     expect(requestProtectionService.isSameOrigin(foreign)).toBe(false);
   });
 
+  it('should give separate browsers on the same address separate request identities', () => {
+    const first = requestProtectionService.getRequestIdentity(
+      new Request('https://miguelbogota.dev/api/chat', {
+        headers: { 'x-forwarded-for': '192.0.2.1' },
+      }),
+    );
+    const second = requestProtectionService.getRequestIdentity(
+      new Request('https://miguelbogota.dev/api/chat', {
+        headers: { 'x-forwarded-for': '192.0.2.1' },
+      }),
+    );
+
+    expect(first.id).not.toBe(second.id);
+    expect(first.cookie).toContain(`assistant_visitor=${first.id}`);
+    expect(first.cookie).toContain('HttpOnly');
+    expect(first.cookie).toContain('SameSite=Lax');
+  });
+
+  it('should reuse the request identity stored by the browser', () => {
+    const existing = requestProtectionService.getRequestIdentity(
+      new Request('https://miguelbogota.dev/api/chat', {
+        headers: { cookie: 'theme=dark; assistant_visitor=983be860-b848-4f4d-89e6-1b531a9b3267' },
+      }),
+    );
+
+    expect(existing.id).toBe('983be860-b848-4f4d-89e6-1b531a9b3267');
+    expect(existing.cookie).toContain(`assistant_visitor=${existing.id}`);
+  });
+
   it('should enforce a named endpoint policy without route-owned quota definitions', async () => {
     const consume = vi.spyOn(rateLimitService, 'consume').mockResolvedValue({
       allowed: false,

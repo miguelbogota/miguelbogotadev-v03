@@ -44,9 +44,10 @@ export default function PrivacyPage() {
         <p>
           Questions and generated answers are not sent through Firebase Analytics. Completed
           exchanges are appended to one Cloud Firestore document for up to 30 days so Miguel can
-          review how the assistant is used and improve its published answers. The document ID is a
-          salted one-way hash of the request address; the raw address is never stored. Visitors who
-          share a public address may therefore share the same retained conversation.
+          review how the assistant is used and improve its published answers. A random identifier
+          stored in a 30-day private browser cookie selects that document. The cookie contains no
+          question or personal profile data and keeps browsers on the same public address from
+          sharing conversations.
         </p>
         <p>
           Google processes each request to generate the answer under its own service terms and
@@ -77,12 +78,6 @@ export default function PrivacyPage() {
           coordinates, and other user-entered values are not sent through custom analytics events.
           Query strings and URL fragments are removed from recorded paths.
         </p>
-        <p>
-          Genkit exports operational traces and metrics through Firebase in production. Prompt and
-          response logging is disabled, so assistant questions, conversation history, retrieved
-          project content, and generated answers are excluded from that telemetry.
-        </p>
-
         <h2>Notice</h2>
         <p>
           The on-site notice is informational rather than an accept-or-reject control. Selecting
@@ -101,12 +96,14 @@ export default function PrivacyPage() {
 
         <h2>Your browser controls</h2>
         <p>
-          You can remove the theme cookie, notice preference, assistant quota timestamps, and
-          analytics identifiers through your browser’s site-data controls. Clearing local quota
-          timestamps does not reset the authoritative server limit. Browser privacy protections,
-          content blockers, and disabled JavaScript may also prevent Analytics from running; the
-          portfolio content remains available without it. Assistant history is server-side and
-          expires through the configured Firestore retention policy.
+          You can remove the theme cookie, assistant visitor cookie, notice preference, assistant
+          quota timestamps, and analytics identifiers through your browser’s site-data controls.
+          Removing the visitor cookie disconnects that browser from its retained conversation but
+          does not immediately delete the server copy. Clearing local quota timestamps does not
+          reset the authoritative server limit. Browser privacy protections, content blockers, and
+          disabled JavaScript may also prevent Analytics from running; the portfolio content remains
+          available without it. Assistant history is server-side and expires through the configured
+          Firestore retention policy.
         </p>
 
         <h2>Changes</h2>

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { CHAT_REQUEST_LIMITS } from '../config/constants';
 import { rateLimitService, type RateLimitWindow } from './rate-limit.service';
@@ -20,6 +20,24 @@ type RequestLimitRejection = {
   /** Seconds until the most restrictive rejected quota resets. */
   retryAfter: number;
 };
+
+/** Browser-scoped identity and the cookie that persists it. */
+type RequestIdentity = {
+  /** Opaque Firestore conversation document ID. */
+  id: string;
+  /** Refreshed first-party cookie returned with the response. */
+  cookie: string;
+};
+
+/** First-party cookie that keeps one browser's assistant conversation isolated. */
+const REQUEST_IDENTITY_COOKIE = 'assistant_visitor';
+
+/** Conversation retention and request-identity cookie lifetime in seconds. */
+const REQUEST_IDENTITY_MAX_AGE = 60 * 60 * 24 * 30;
+
+/** UUID format accepted from the untrusted cookie boundary. */
+const REQUEST_IDENTITY_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Named request policies owned by the shared server boundary. */
 export type RequestLimitPolicy = 'chat' | 'chat-history' | 'mcp';
@@ -107,12 +125,33 @@ class RequestProtectionService {
   }
 
   /**
-   * Produces a pseudonymous request identity without retaining the raw address.
+   * Resolves an isolated browser identity and refreshes its private cookie.
    *
-   * @param request - Incoming request containing proxy address headers.
+   * @param request - Incoming request containing the browser's cookies.
+   * @returns The existing valid visitor ID or a newly generated ID with its response cookie.
+   */
+  getRequestIdentity(request: Request): RequestIdentity {
+    const cookieId = request.headers
+      .get('cookie')
+      ?.split(';')
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(`${REQUEST_IDENTITY_COOKIE}=`))
+      ?.slice(REQUEST_IDENTITY_COOKIE.length + 1)
+      .match(REQUEST_IDENTITY_PATTERN)?.[0];
+    const id = cookieId ?? randomUUID();
+    const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+    const cookie = `${REQUEST_IDENTITY_COOKIE}=${id}; Path=/; Max-Age=${REQUEST_IDENTITY_MAX_AGE}; HttpOnly; SameSite=Lax${secure}`;
+
+    return { id, cookie };
+  }
+
+  /**
+   * Produces a salted address digest used only for authoritative server quotas.
+   *
+   * @param request - Incoming request containing trusted proxy address headers.
    * @returns Salted address digest suitable for rate-limit keys.
    */
-  getRequestIdentity(request: Request): string {
+  getRateLimitIdentity(request: Request): string {
     const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
     const address = forwarded || request.headers.get('x-real-ip') || 'unknown';
     const salt = this.getSecret('RATE_LIMIT_SALT');
@@ -177,7 +216,7 @@ export async function enforceRequestLimit(
     return null;
   }
 
-  const identity = requestProtectionService.getRequestIdentity(request);
+  const identity = requestProtectionService.getRateLimitIdentity(request);
   const rejection = await requestProtectionService.consume(getPolicyQuotas(policy, identity));
 
   if (!rejection) {

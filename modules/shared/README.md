@@ -36,7 +36,7 @@ throw new RequestError({
 - `errors/request.error.ts`: shared request error implementation.
 - `errors/request.error.test.ts`: constructor contract tests.
 - `services/rate-limit.service.ts`: distributed production quotas with a local in-memory fallback.
-- `services/request-protection.service.ts`: same-origin checks, pseudonymous request identities, and composed request quotas.
+- `services/request-protection.service.ts`: same-origin checks, browser conversation identities, IP-derived quota identities, and composed request quotas.
 - `server/index.ts`: server-only public boundary used by the root API proxy and route handlers.
 - `services/*.test.ts`: rate-limit, origin, and request-identity behavior coverage.
 - `hooks/use-scroll-spy/*`: reusable section-observation hook and tests.

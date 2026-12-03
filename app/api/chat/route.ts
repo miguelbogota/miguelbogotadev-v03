@@ -4,13 +4,21 @@ import { requestProtectionService } from '@/modules/shared/server';
 /** Validated browser chat payload. */
 type ChatRequest = { question: string };
 
-/** Restores the Firestore conversation associated with the caller's pseudonymous address. */
+/** Restores the Firestore conversation associated with the caller's visitor cookie. */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const visitorId = requestProtectionService.getRequestIdentity(request);
-    const messages = await assistantService.getMessages(visitorId);
+    const visitor = requestProtectionService.getRequestIdentity(request);
+    const messages = await assistantService.getMessages(visitor.id);
 
-    return Response.json({ messages }, { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json(
+      { messages },
+      {
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'Set-Cookie': visitor.cookie,
+        },
+      },
+    );
   } catch {
     return Response.json({ message: 'Conversation is unavailable right now.' }, { status: 503 });
   }
@@ -39,12 +47,12 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const visitorId = requestProtectionService.getRequestIdentity(request);
+    const visitor = requestProtectionService.getRequestIdentity(request);
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         try {
-          for await (const chunk of assistantService.stream(visitorId, question)) {
+          for await (const chunk of assistantService.stream(visitor.id, question)) {
             controller.enqueue(encoder.encode(chunk));
           }
 
@@ -59,6 +67,7 @@ export async function POST(request: Request): Promise<Response> {
       headers: {
         'Cache-Control': 'private, no-store',
         'Content-Type': 'text/plain; charset=utf-8',
+        'Set-Cookie': visitor.cookie,
         'X-Content-Type-Options': 'nosniff',
       },
     });

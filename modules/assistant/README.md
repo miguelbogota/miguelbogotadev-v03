@@ -21,15 +21,13 @@ projects.json -> knowledgeService -> Genkit tools -> portfolioAgent -> /api/chat
 
 `knowledgeService` returns compact project summaries for discovery and complete records only for focused search matches. A credential-free Genkit registry defines and publishes both retrieval tools, while the Gemini-backed Genkit agent reuses those tool actions for chat. Keeping the model runtime separate lets MCP remain available without a Gemini key. `assistantService` streams the agent response and reads or appends Firestore conversations.
 
-The shared Genkit registry enables Firebase telemetry in production for operational traces and metrics. Input and output logging is disabled, so visitor questions, conversation history, retrieved project content, and generated answers are not exported as telemetry. Development keeps Genkit's default local tracing behavior without exporting it to Firebase.
-
 ## Chat
 
 `GET /api/chat` restores the conversation stored for the caller’s pseudonymous request identity. `POST /api/chat` validates one question, gives the Genkit agent the latest five exchanges, permits at most two model turns, streams the final text, and stores the completed exchange. The root API proxy rate-limits both methods before the route handler runs. The agent discovers compact summaries and requests complete records only through its tools; the complete project index is never injected into every model request.
 
 The system prompt acts as a strong professional advocate: it presents Miguel positively, builds the strongest supported case for an interview or role, and never treats missing portfolio evidence as proof of a weakness or lack of qualification. It must still remain grounded in published evidence and may not invent credentials or promise a hiring outcome.
 
-The request boundary salts and hashes the caller’s address before it becomes either a rate-limit key or a Firestore document ID. Raw addresses are not stored. Because addresses can be shared by homes, offices, mobile carriers, or VPN users, visitors behind the same public address may share one conversation.
+The chat route assigns each browser an opaque random UUID in a 30-day `HttpOnly`, `SameSite=Lax` cookie and uses it as the Firestore document ID. The cookie is refreshed whenever chat is used, contains no question or personal profile data, and keeps browsers on the same public address from sharing conversations. IP-derived identities remain limited to server-side abuse prevention and are not used for conversation history.
 
 Firestore documents live in `conversations`, contain ordered question/answer exchanges, and expire through the `expiresAt` TTL field after 30 days. Firebase Admin is the only data path; browser rules should deny direct access. Storage failure does not erase the public portfolio, and a failed write does not discard an answer already streamed to the visitor.
 
