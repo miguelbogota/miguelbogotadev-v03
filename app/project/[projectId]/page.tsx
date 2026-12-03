@@ -17,9 +17,9 @@ export const instant = false;
 
 /** Returns every currently published project path for build-time generation. */
 export async function generateStaticParams() {
-  return (await getCachedProjects()).map(({ id }) => ({
-    projectId: id,
-  }));
+  const projects = await getCachedProjects();
+
+  return projects.map(({ id }) => ({ projectId: id }));
 }
 
 /**

@@ -1,4 +1,3 @@
-import { enableFirebaseTelemetry } from '@genkit-ai/firebase';
 import { googleAI } from '@genkit-ai/google-genai';
 import { z } from 'genkit';
 import { genkit } from 'genkit/beta';
@@ -9,6 +8,8 @@ import { GEMINI_MODEL } from '../config/constants';
 import { knowledgeService } from './knowledge.service';
 
 if (process.env.NODE_ENV === 'production') {
+  const { enableFirebaseTelemetry } = await import('@genkit-ai/firebase');
+
   enableFirebaseTelemetry({
     projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     disableLoggingInputAndOutput: true,
