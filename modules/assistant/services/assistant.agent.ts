@@ -7,15 +7,6 @@ import { SITE_URL } from '@/modules/shared/server';
 import { GEMINI_MODEL } from '../config/constants';
 import { knowledgeService } from './knowledge.service';
 
-if (process.env.NODE_ENV === 'production') {
-  const { enableFirebaseTelemetry } = await import('@genkit-ai/firebase');
-
-  enableFirebaseTelemetry({
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    disableLoggingInputAndOutput: true,
-  });
-}
-
 /** Instructions that keep the public assistant concise, grounded, and portfolio-only. */
 const ASSISTANT_INSTRUCTIONS = `You are Miguel Bogota's professional portfolio assistant.
 
@@ -50,6 +41,7 @@ Voice and format:
 
 Project links:
 - When a retrieved project supports the answer, link it as [descriptive text](${SITE_URL}/project/{project.id}).
+- Ensure you use the correct project ID from the retrieved record.
 - For an initiative, use its parent project ID when provided by the retrieved record.
 - Include at most three links and never fabricate an ID or URL.`;
 
