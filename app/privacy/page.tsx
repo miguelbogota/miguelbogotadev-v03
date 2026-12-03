@@ -77,6 +77,11 @@ export default function PrivacyPage() {
           coordinates, and other user-entered values are not sent through custom analytics events.
           Query strings and URL fragments are removed from recorded paths.
         </p>
+        <p>
+          Genkit exports operational traces and metrics through Firebase in production. Prompt and
+          response logging is disabled, so assistant questions, conversation history, retrieved
+          project content, and generated answers are excluded from that telemetry.
+        </p>
 
         <h2>Notice</h2>
         <p>

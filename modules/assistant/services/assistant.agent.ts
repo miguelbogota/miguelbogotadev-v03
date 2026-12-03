@@ -1,3 +1,4 @@
+import { enableFirebaseTelemetry } from '@genkit-ai/firebase';
 import { googleAI } from '@genkit-ai/google-genai';
 import { z } from 'genkit';
 import { genkit } from 'genkit/beta';
@@ -6,6 +7,13 @@ import { SITE_URL } from '@/modules/shared/server';
 
 import { GEMINI_MODEL } from '../config/constants';
 import { knowledgeService } from './knowledge.service';
+
+if (process.env.NODE_ENV === 'production') {
+  enableFirebaseTelemetry({
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    disableLoggingInputAndOutput: true,
+  });
+}
 
 /** Instructions that keep the public assistant concise, grounded, and portfolio-only. */
 const ASSISTANT_INSTRUCTIONS = `You are Miguel Bogota's professional portfolio assistant.

@@ -10,6 +10,7 @@ export type ErrorPageProps = {
   title: string;
   message: string;
   action?: ReactNode;
+  hideHomeLink?: boolean;
 };
 
 /**
@@ -24,7 +25,7 @@ export type ErrorPageProps = {
  * @returns The shared full-page error presentation.
  */
 export function ErrorPage(props: ErrorPageProps) {
-  const { title, message, action } = props;
+  const { title, message, action, hideHomeLink = false } = props;
 
   return (
     <main className="error-page">
@@ -34,9 +35,11 @@ export function ErrorPage(props: ErrorPageProps) {
           <p>{message}</p>
           <div>
             {action}
-            <Link href="/" scroll={false}>
-              Return to the portfolio
-            </Link>
+            {!hideHomeLink && (
+              <Link href="/" scroll={false}>
+                Return to the portfolio
+              </Link>
+            )}
           </div>
         </section>
       </Container>

@@ -27,7 +27,8 @@ export function GlobalError(props: GlobalErrorProps) {
       <body className="global-error">
         <ErrorPage
           title="The portfolio hit an unexpected problem"
-          message="Something interrupted the page. Try again, or return to the portfolio."
+          message="Something interrupted the page. Try again in a bit."
+          hideHomeLink
           action={
             <button type="button" onClick={reset}>
               Try again

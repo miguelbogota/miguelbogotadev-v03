@@ -21,6 +21,8 @@ projects.json -> knowledgeService -> Genkit tools -> portfolioAgent -> /api/chat
 
 `knowledgeService` returns compact project summaries for discovery and complete records only for focused search matches. A credential-free Genkit registry defines and publishes both retrieval tools, while the Gemini-backed Genkit agent reuses those tool actions for chat. Keeping the model runtime separate lets MCP remain available without a Gemini key. `assistantService` streams the agent response and reads or appends Firestore conversations.
 
+The shared Genkit registry enables Firebase telemetry in production for operational traces and metrics. Input and output logging is disabled, so visitor questions, conversation history, retrieved project content, and generated answers are not exported as telemetry. Development keeps Genkit's default local tracing behavior without exporting it to Firebase.
+
 ## Chat
 
 `GET /api/chat` restores the conversation stored for the caller’s pseudonymous request identity. `POST /api/chat` validates one question, gives the Genkit agent the latest five exchanges, permits at most two model turns, streams the final text, and stores the completed exchange. The root API proxy rate-limits both methods before the route handler runs. The agent discovers compact summaries and requests complete records only through its tools; the complete project index is never injected into every model request.
